@@ -26,19 +26,19 @@ using Chocolatey.PowerShell.Helpers;
 namespace Chocolatey.PowerShell.Tests.Helpers
 {
     /// <summary>
-    /// We inherit the WebHelper class here so that we can stub the virtual methods as needed for the purposes
+    /// We inherit the HttpHelper class here so that we can stub the virtual methods as needed for the purposes
     /// of testing the primary logic of the class.
     /// </summary>
-    public class TestWebHelper : WebHelper
+    public class TestHttpHelper : HttpHelper
     {
         private HttpClient _testClient;
 
-        public TestWebHelper(PSCmdlet cmdlet, WebRequestOptions options)
+        public TestHttpHelper(PSCmdlet cmdlet, WebRequestOptions options)
             : base(cmdlet, options)
         {
         }
 
-        public TestWebHelper(PSCmdlet cmdlet, WebRequestOptions options, CancellationToken cancellationToken)
+        public TestHttpHelper(PSCmdlet cmdlet, WebRequestOptions options, CancellationToken cancellationToken)
             : base(cmdlet, options, cancellationToken)
         {
         }

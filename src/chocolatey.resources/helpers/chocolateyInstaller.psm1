@@ -149,6 +149,8 @@ Set-Alias -Name 'Add-BinFile' -Value 'New-ChocolateyShim'
 Set-Alias -Name 'Install-BinFile' -Value 'New-ChocolateyShim'
 Set-Alias -Name 'Remove-BinFile' -Value 'Remove-ChocolateyShim'
 Set-Alias -Name 'Uninstall-BinFile' -Value 'Remove-ChocolateyShim'
+Set-Alias -Name 'Get-ProcessorBits' -Value 'Get-OSArchitectureWidth'
+Set-Alias -Name 'Get-OSBitness' -Value 'Get-OSArchitectureWidth'
 
 # Exercise caution and test _thoroughly_ with AND without the licensed extension installed
 # when making any changes here. And make sure to update this comment if needed when any
