@@ -149,6 +149,7 @@ Set-Alias -Name 'Add-BinFile' -Value 'New-ChocolateyShim'
 Set-Alias -Name 'Install-BinFile' -Value 'New-ChocolateyShim'
 Set-Alias -Name 'Remove-BinFile' -Value 'Remove-ChocolateyShim'
 Set-Alias -Name 'Uninstall-BinFile' -Value 'Remove-ChocolateyShim'
+Set-Alias -Name 'Get-ChocolateyWebFile' -Value 'Save-ChocolateyWebFile'
 Set-Alias -Name 'Get-ProcessorBits' -Value 'Get-OSArchitectureWidth'
 Set-Alias -Name 'Get-OSBitness' -Value 'Get-OSArchitectureWidth'
 
