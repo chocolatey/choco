@@ -160,6 +160,7 @@ Set-Alias -Name 'Invoke-ChocolateyProcess' -Value 'Start-ChocolateyProcess'
 Set-Alias -Name 'Start-ChocolateyProcessAsAdmin' -Value 'Start-ChocolateyProcess'
 Set-Alias -Name 'Get-ChocolateyUnzip' -Value 'Expand-ChocolateyArchive'
 Set-Alias -Name 'Install-ChocolateyPowerShellCommand' -Value 'Install-ChocolateyScript'
+Set-Alias -Name 'Get-InstallRegistryKey' -Value 'Get-UninstallRegistryKey'
 
 # Exercise caution and test _thoroughly_ with AND without the licensed extension installed
 # when making any changes here. And make sure to update this comment if needed when any
