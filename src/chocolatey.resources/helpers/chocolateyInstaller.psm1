@@ -52,7 +52,7 @@ $currentAssemblies = [System.AppDomain]::CurrentDomain.GetAssemblies()
 $chocolateyCmdlets = @{}
 
 $dllPath = "$helpersPath\Chocolatey.PowerShell.dll"
-if (Test-Path $dllPath) { 
+if (Test-Path $dllPath) {
     # Try to import from already-loaded assembly, otherwise fallback to importing from dll
     $cmdletsAssembly = $currentAssemblies |
         Where-Object { $_.GetName().Name -eq 'Chocolatey.PowerShell' } |
@@ -119,7 +119,7 @@ if (Test-Path $extensionsPath) {
 
             # Store commands from licensed module, stripping any 'Cmdlet' suffix from the command name
             $chocolateyCmdlets.Licensed = @( (Get-Module chocolatey.licensed).ExportedCmdlets.Keys | ForEach-Object { $_ -replace "Cmdlet$" } )
-            
+
             Write-Debug "Cmdlets exported from chocolatey.licensed"
             $chocolateyCmdlets.Licensed | Write-Debug
         }
@@ -144,6 +144,11 @@ Set-Alias -Name 'Get-PackageParametersBuiltIn' -Value 'Chocolatey.PowerShell\Get
 
 # These aliases will take precedence over extension-provided ones as they are applied after importing extensions.
 Set-Alias -Name 'Get-CheckSumValid' -Value 'Assert-ValidChecksum'
+Set-Alias -Name 'Generate-BinFile' -Value 'New-Shim'
+Set-Alias -Name 'Add-BinFile' -Value 'New-Shim'
+Set-Alias -Name 'Install-BinFile' -Value 'New-Shim'
+Set-Alias -Name 'Remove-BinFile' -Value 'Remove-Shim'
+Set-Alias -Name 'Uninstall-BinFile' -Value 'Remove-Shim'
 
 # Exercise caution and test _thoroughly_ with AND without the licensed extension installed
 # when making any changes here. And make sure to update this comment if needed when any
