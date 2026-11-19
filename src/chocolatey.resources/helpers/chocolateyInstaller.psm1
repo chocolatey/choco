@@ -145,6 +145,7 @@ Set-Alias -Name 'Get-PackageParametersBuiltIn' -Value 'Chocolatey.PowerShell\Get
 # These aliases will take precedence over extension-provided ones as they are applied after importing extensions.
 Set-Alias -Name 'Get-CheckSumValid' -Value 'Assert-ValidChecksum'
 Set-Alias -Name 'Get-InstallRegistryKey' -Value 'Get-UninstallRegistryKey'
+Set-Alias -Name 'Install-ChocolateyFileAssociation' -Value 'Set-ChocolateyFileAssociation'
 
 # Workarounds to avoid extensions overriding these functions. The chocolatey-compatibility extension
 # (and others) may otherwise override cmdlets when we don't want it to.
