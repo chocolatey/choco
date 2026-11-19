@@ -160,6 +160,7 @@ Set-Alias -Name 'Invoke-ChocolateyProcess' -Value 'Start-ChocolateyProcess'
 Set-Alias -Name 'Start-ChocolateyProcessAsAdmin' -Value 'Start-ChocolateyProcess'
 Set-Alias -Name 'Get-ChocolateyUnzip' -Value 'Expand-ChocolateyArchive'
 Set-Alias -Name 'Get-InstallRegistryKey' -Value 'Get-UninstallRegistryKey'
+Set-Alias -Name 'Install-ChocolateyFileAssociation' -Value 'Set-ChocolateyFileAssociation'
 
 # Workarounds to avoid extensions overriding these functions. The chocolatey-compatibility extension
 # (and others) may otherwise override cmdlets when we don't want it to.
