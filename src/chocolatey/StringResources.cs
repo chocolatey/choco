@@ -114,6 +114,12 @@ namespace chocolatey
                 public const string ChocolateyPackageParameters = "chocolateyPackageParameters";
 
                 /// <summary>
+                /// The package parameters that were passed in by the user during install, upgrade or uninstalls, and
+                /// that must not be written to any log.
+                /// </summary>
+                public const string ChocolateyPackageParametersSensitive = "chocolateyPackageParametersSensitive";
+
+                /// <summary>
                 /// The title of the package that is being handled.
                 /// </summary>
                 /// <seealso cref="PackageTitle" />
@@ -577,18 +583,6 @@ namespace chocolatey
                 [EditorBrowsable(EditorBrowsableState.Never)]
                 [Browsable(false)]
                 internal const string Username = "USERNAME";
-
-                /// <summary>
-                /// The root of the chocolatey bin (legacy name for <see cref="ChocolateyToolsLocation"/>).
-                /// </summary>
-                /// <remarks>
-                /// This environment variable is only used by the alternative sources to determine
-                /// the executable location.
-                /// </remarks>
-                /// <seealso cref="ChocolateyToolsLocation" />
-                [EditorBrowsable(EditorBrowsableState.Never)]
-                [Browsable(false)]
-                internal static string ChocolateyBinRoot = nameof(ChocolateyBinRoot);
 
                 /// <summary>
                 /// One of the possible system environment variables available to set a system proxy.
