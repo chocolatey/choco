@@ -105,6 +105,17 @@ if (Test-Path $licenseFile) {
         $commandOptions.sync = "--id='' --output-directory='' --package-id=''"
         $commandOptions.uninstall += " --from-programs-and-features"
 
+        # Add the Package Instances options to the commands that support them
+        $instanceCommands = 'info', 'install', 'pin', 'uninstall', 'upgrade'
+        foreach ($command in $instanceCommands) {
+            $commandOptions.$command += " --instance=''"
+        }
+
+        $includeInstancesCommands = 'download', 'export', 'list', 'optimize', 'outdated', 'pin', 'upgrade'
+        foreach ($command in $includeInstancesCommands) {
+            $commandOptions.$command += ' --include-instances'
+        }
+
         # Add --use-self-service to commands that support it
         $selfServiceCommands = 'download', 'info', 'install', 'list', 'optimize', 'outdated', 'pin', 'push', 'search', 'sync', 'uninstall', 'upgrade'
         foreach ($command in $selfServiceCommands) {

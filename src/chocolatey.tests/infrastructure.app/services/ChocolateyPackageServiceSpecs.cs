@@ -504,7 +504,7 @@ namespace chocolatey.tests.infrastructure.app.services
             [Fact]
             public void Should_Output_The_Default_Column_Description()
             {
-                MockLogger.ContainsMessage("Output is Id | Version | Available Version | Pinned", LogLevel.Info).Should().BeTrue();
+                MockLogger.MessagesFor(LogLevel.Info).Should().Contain(m => m.Contains("Output is Id | Version | Available Version | Pinned"));
             }
         }
 
@@ -527,7 +527,7 @@ namespace chocolatey.tests.infrastructure.app.services
             [Fact]
             public void Should_Not_Output_The_Column_Description()
             {
-                MockLogger.ContainsMessage("Output is Id", LogLevel.Info).Should().BeFalse();
+                MockLogger.MessagesFor(LogLevel.Info).Should().NotContain(m => m.Contains("Output is Id"));
             }
         }
 
@@ -589,8 +589,8 @@ namespace chocolatey.tests.infrastructure.app.services
             {
                 using (new AssertionScope())
                 {
-                    MockLogger.ContainsMessage("Output is Id | Instance | Version | Available Version | Pinned", LogLevel.Info).Should().BeTrue();
-                    MockLogger.ContainsMessage("Output is Id | Version | Available Version | Pinned", LogLevel.Info).Should().BeFalse();
+                    MockLogger.MessagesFor(LogLevel.Info).Should().Contain(m => m.Contains("Output is Id | Instance | Version | Available Version | Pinned"));
+                    MockLogger.MessagesFor(LogLevel.Info).Should().NotContain(m => m.Contains("Output is Id | Version | Available Version | Pinned"));
                 }
             }
         }

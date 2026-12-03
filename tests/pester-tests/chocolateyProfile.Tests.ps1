@@ -6,6 +6,10 @@ Describe "Chocolatey Profile" -Tag Chocolatey, Profile, Environment {
     BeforeDiscovery {
         $isLicensed = Test-PackageIsEqualOrHigher "chocolatey.extension" "0.0.0"
 
+        $licenseFile = "$env:ChocolateyInstall\license\chocolatey.license.xml"
+        $licenseType = if (Test-Path $licenseFile) { ([xml](Get-Content -Path $licenseFile)).license.type }
+        $notBusiness = 'Business', 'BusinessTrial' -notcontains $licenseType
+
         $ExportNotPresent = $true
         if (Test-ChocolateyVersionEqualOrHigherThan -Version "0.10.16-beta") {
             $ExportNotPresent = $false
@@ -133,6 +137,28 @@ Describe "Chocolatey Profile" -Tag Chocolatey, Profile, Environment {
             $Completions | Should -Contain "--version=''" -Because $becauseCompletions
             $Completions | Should -Contain "--virus-check" -Because $becauseCompletions
             $Completions | Should -Contain "--virus-positives-minimum=''" -Because $becauseCompletions
+        }
+
+        It "Should list Package Instances completions for <_> (Business)" -Skip:$notBusiness -ForEach @('info', 'install', 'pin', 'uninstall', 'upgrade') {
+            $Command = "choco $_ "
+            $Completions = (TabExpansion2 -inputScript $Command -cursorColumn $Command.Length).CompletionMatches.CompletionText
+
+            $Completions | Should -Contain "--instance=''" -Because ($Completions -Join ", ")
+        }
+
+        It "Should list --include-instances completion for <_> (Business)" -Skip:$notBusiness -ForEach @('download', 'export', 'list', 'optimize', 'outdated', 'pin', 'upgrade') {
+            $Command = "choco $_ "
+            $Completions = (TabExpansion2 -inputScript $Command -cursorColumn $Command.Length).CompletionMatches.CompletionText
+
+            $Completions | Should -Contain "--include-instances" -Because ($Completions -Join ", ")
+        }
+
+        It "Should not list Package Instances completions for <_> without a Business license" -Skip:(!$notBusiness) -ForEach @('info', 'install', 'list', 'outdated', 'pin', 'uninstall', 'upgrade') {
+            $Command = "choco $_ "
+            $Completions = (TabExpansion2 -inputScript $Command -cursorColumn $Command.Length).CompletionMatches.CompletionText
+
+            $Completions | Should -Not -Contain "--instance=''" -Because ($Completions -Join ", ")
+            $Completions | Should -Not -Contain "--include-instances" -Because ($Completions -Join ", ")
         }
 
         It "Should list completions for export" -Skip:$ExportNotPresent {
