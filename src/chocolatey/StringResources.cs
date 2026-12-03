@@ -71,6 +71,11 @@ namespace chocolatey
                 public const string ChocolateyForceX86 = "chocolateyForceX86";
 
                 /// <summary>
+                /// The name of the package that the user has asked to install to a different directory.
+                /// </summary>
+                public const string ChocolateyInstallDirectoryPackage = nameof(ChocolateyInstallDirectoryPackage);
+
+                /// <summary>
                 /// Set by Chocolatey CLI as part of an install, but not used for anything in particular in packaging.
                 /// </summary>
                 public const string ChocolateyLastPathUpdate = nameof(ChocolateyLastPathUpdate);

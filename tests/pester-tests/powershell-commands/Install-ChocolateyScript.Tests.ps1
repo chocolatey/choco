@@ -1,4 +1,4 @@
-﻿Describe 'Install-ChocolateyPowerShellCommand helper function tests' -Tags Cmdlets, InstallChocolateyPowerShellCommand {
+﻿Describe 'Install-ChocolateyScript helper function tests' -Tags Cmdlets, InstallChocolateyScript {
     BeforeAll {
         Initialize-ChocolateyTestInstall
 
@@ -35,15 +35,36 @@
 
     Context 'Command' {
         It 'Is a cmdlet' {
-            (Get-Command Install-ChocolateyPowerShellCommand).CommandType | Should -Be 'Cmdlet'
+            (Get-Command Install-ChocolateyScript).CommandType | Should -Be 'Cmdlet'
         }
 
         It 'Reports that it outputs strings' {
-            (Get-Command Install-ChocolateyPowerShellCommand).OutputType.Type | Should -Be ([string])
+            (Get-Command Install-ChocolateyScript).OutputType.Type | Should -Be ([string])
         }
 
         It 'Requires a script path' {
-            { Install-ChocolateyPowerShellCommand -PackageName 'package' -Path '' } | Should -Throw
+            { Install-ChocolateyScript -PackageName 'package' -Path '' } | Should -Throw
+        }
+
+        It 'Has an alias with its old name' {
+            $command = Get-Command Install-ChocolateyPowerShellCommand
+            $command.CommandType | Should -Be 'Alias'
+            $command.ResolvedCommand.Name | Should -Be 'Install-ChocolateyScript'
+        }
+    }
+
+    Context 'Installing a script by its old command name' {
+        BeforeAll {
+            $scriptPath = Join-Path $TestDrive 'ChocolateyPesterOldNameCommand.ps1'
+            Set-Content -Path $scriptPath -Value $scriptContent
+            $batchPath = Join-Path $binPath 'ChocolateyPesterOldNameCommand.bat'
+            $createdBatchFiles.Add($batchPath)
+
+            Install-ChocolateyPowerShellCommand -PackageName 'package' -PsFileFullPath $scriptPath 6> $null
+        }
+
+        It 'Creates the batch file' {
+            [System.IO.File]::ReadAllText($batchPath) | Should -BeExactly (Get-ExpectedBatchContent $scriptPath)
         }
     }
 
@@ -56,7 +77,7 @@
 
             $preamble = [scriptblock]::Create("Import-Module '$modulePath'")
             $result = Get-WhatIfResult -Preamble $preamble -Command ([scriptblock]::Create(
-                "Install-ChocolateyPowerShellCommand -PackageName 'package' -Path '$scriptPath' -WhatIf"
+                "Install-ChocolateyScript -PackageName 'package' -Path '$scriptPath' -WhatIf"
             ))
         }
 
@@ -77,7 +98,7 @@
             $createdBatchFiles.Add($batchPath)
 
             $result = Invoke-TestPowerShell -ModulePath $modulePath -Command @"
-Install-ChocolateyPowerShellCommand -PackageName 'package' -Path '$scriptPath' | ForEach-Object { "Returned:`$_" }
+Install-ChocolateyScript -PackageName 'package' -Path '$scriptPath' | ForEach-Object { "Returned:`$_" }
 "@
         }
 
@@ -110,7 +131,7 @@ Install-ChocolateyPowerShellCommand -PackageName 'package' -Path '$scriptPath' |
             Remove-Item -Path $batchPath -ErrorAction SilentlyContinue
             $parameters = @{ PackageName = 'package'; $_ = $scriptPath }
 
-            Install-ChocolateyPowerShellCommand @parameters 6> $null
+            Install-ChocolateyScript @parameters 6> $null
 
             $batchPath | Should -Exist
         }
@@ -118,7 +139,7 @@ Install-ChocolateyPowerShellCommand -PackageName 'package' -Path '$scriptPath' |
         It 'Accepts the package name and path by position' {
             Remove-Item -Path $batchPath -ErrorAction SilentlyContinue
 
-            Install-ChocolateyPowerShellCommand 'package' $scriptPath 6> $null
+            Install-ChocolateyScript 'package' $scriptPath 6> $null
 
             $batchPath | Should -Exist
         }
@@ -133,7 +154,7 @@ Install-ChocolateyPowerShellCommand -PackageName 'package' -Path '$scriptPath' |
 
             Push-Location $TestDrive
             try {
-                Install-ChocolateyPowerShellCommand -PackageName 'package' -Path '.\ChocolateyPesterRelativeCommand.ps1' 6> $null
+                Install-ChocolateyScript -PackageName 'package' -Path '.\ChocolateyPesterRelativeCommand.ps1' 6> $null
             }
             finally {
                 Pop-Location
@@ -154,7 +175,7 @@ Install-ChocolateyPowerShellCommand -PackageName 'package' -Path '$scriptPath' |
             $batchPath = Join-Path $binPath 'ChocolateyPesterEscapedCommand.bat'
             $createdBatchFiles.Add($batchPath)
 
-            Install-ChocolateyPowerShellCommand -PackageName 'package' -Path $scriptPath 6> $null
+            Install-ChocolateyScript -PackageName 'package' -Path $scriptPath 6> $null
         }
 
         It 'Escapes the single quote and percent sign in the batch file' {
@@ -170,6 +191,49 @@ Install-ChocolateyPowerShellCommand -PackageName 'package' -Path '$scriptPath' |
         }
     }
 
+    Context 'Installing a script when the batch file cannot be written' {
+        BeforeAll {
+            $scriptPath = Join-Path $TestDrive 'ChocolateyPesterReadOnlyCommand.ps1'
+            Set-Content -Path $scriptPath -Value $scriptContent
+            $batchPath = Join-Path $binPath 'ChocolateyPesterReadOnlyCommand.bat'
+            $createdBatchFiles.Add($batchPath)
+
+            $existingContent = 'existing batch file'
+            Set-Content -Path $batchPath -Value $existingContent
+            (Get-Item -Path $batchPath).IsReadOnly = $true
+
+            $caught = $null
+            try {
+                Install-ChocolateyScript -PackageName 'package' -Path $scriptPath 6> $null
+            }
+            catch {
+                $caught = $_
+            }
+        }
+
+        AfterAll {
+            (Get-Item -Path $batchPath).IsReadOnly = $false
+        }
+
+        It 'Throws a terminating error' {
+            $caught | Should -Not -BeNullOrEmpty
+            $caught.Exception | Should -BeOfType [System.UnauthorizedAccessException]
+        }
+
+        It 'Uses the error id for a batch file that was not written' {
+            $caught.FullyQualifiedErrorId | Should -Match '^InstallChocolateyScriptCommandError\.BatchFileNotWritten,'
+        }
+
+        It 'Reports it as a write error for the script' {
+            $caught.CategoryInfo.Category | Should -Be 'WriteError'
+            $caught.TargetObject | Should -BeExactly $scriptPath
+        }
+
+        It 'Leaves the existing batch file unchanged' {
+            Get-Content -Path $batchPath | Should -BeExactly $existingContent
+        }
+    }
+
     Context 'Downloading the script' {
         BeforeAll {
             $scriptPath = Join-Path $TestDrive 'download\ChocolateyPesterDownloadedCommand.ps1'
@@ -177,7 +241,7 @@ Install-ChocolateyPowerShellCommand -PackageName 'package' -Path '$scriptPath' |
             $createdBatchFiles.Add($batchPath)
             $url = "$($server.Url)/ChocolateyPesterDownloadedCommand.ps1"
 
-            $result = Install-ChocolateyPowerShellCommand -PackageName 'package' -Path $scriptPath -Url $url -Checksum $scriptChecksum -ChecksumType sha256 6> $null
+            $result = Install-ChocolateyScript -PackageName 'package' -Path $scriptPath -Url $url -Checksum $scriptChecksum -ChecksumType sha256 6> $null
         }
 
         It 'Downloads the script to the path given' {
@@ -197,7 +261,7 @@ Install-ChocolateyPowerShellCommand -PackageName 'package' -Path '$scriptPath' |
             $url64BatchPath = Join-Path $binPath 'ChocolateyPesterDownloaded64Command.bat'
             $createdBatchFiles.Add($url64BatchPath)
 
-            $url64Result = Install-ChocolateyPowerShellCommand -PackageName 'package' -Path $url64ScriptPath -Url64Bit $url -Checksum64 $scriptChecksum -ChecksumType64 sha256 6> $null
+            $url64Result = Install-ChocolateyScript -PackageName 'package' -Path $url64ScriptPath -Url64Bit $url -Checksum64 $scriptChecksum -ChecksumType64 sha256 6> $null
 
             $url64Result | Should -BeExactly $url64ScriptPath
             [System.IO.File]::ReadAllBytes($url64ScriptPath) | Should -Be $scriptBytes
@@ -209,7 +273,7 @@ Install-ChocolateyPowerShellCommand -PackageName 'package' -Path '$scriptPath' |
             $badBatchPath = Join-Path $binPath 'ChocolateyPesterBadChecksumCommand.bat'
             $createdBatchFiles.Add($badBatchPath)
 
-            { Install-ChocolateyPowerShellCommand -PackageName 'package' -Path $badScriptPath -Url $url -Checksum ('0' * 64) -ChecksumType sha256 6> $null } | Should -Throw
+            { Install-ChocolateyScript -PackageName 'package' -Path $badScriptPath -Url $url -Checksum ('0' * 64) -ChecksumType sha256 6> $null } | Should -Throw
 
             $badBatchPath | Should -Not -Exist
         }
@@ -225,7 +289,7 @@ Install-ChocolateyPowerShellCommand -PackageName 'package' -Path '$scriptPath' |
             $result = Invoke-TestPowerShell -ModulePath $modulePath -Command @"
 `$env:chocolateyPackageName = 'override-package'
 `$env:ChocolateyInstallDirectoryPackage = 'override-package'
-Install-ChocolateyPowerShellCommand -PackageName 'override-package' -Path '$scriptPath'
+Install-ChocolateyScript -PackageName 'override-package' -Path '$scriptPath'
 "@
         }
 
