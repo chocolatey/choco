@@ -25,6 +25,7 @@ using chocolatey.infrastructure.app.domain;
 using chocolatey.infrastructure.app.registration;
 using chocolatey.infrastructure.app.services;
 using chocolatey.infrastructure.filesystem;
+using chocolatey.infrastructure.logging;
 using chocolatey.infrastructure.results;
 using chocolatey.infrastructure.services;
 using Moq;
@@ -480,6 +481,116 @@ namespace chocolatey.tests.infrastructure.app.services
                 {
                     MockLogger.Messages.Should().ContainKey("Warn").WhoseValue.Should().Contain(m => m.Contains("Chocolatey upgraded 0/1 packages."));
                     Environment.ExitCode.Should().Be(2);
+                }
+            }
+        }
+
+        public class When_ChocolateyPackageService_runs_outdated_with_regular_output : ChocolateyPackageServiceSpecsBase
+        {
+            public override void Context()
+            {
+                base.Context();
+                Configuration.RegularOutput = true;
+
+                NugetService.Setup(n => n.GetOutdated(It.IsAny<ChocolateyConfiguration>()))
+                    .Returns(new ConcurrentDictionary<string, PackageResult>());
+            }
+
+            public override void Because()
+            {
+                Service.Outdated(Configuration);
+            }
+
+            [Fact]
+            public void Should_Output_The_Default_Column_Description()
+            {
+                MockLogger.ContainsMessage("Output is Id | Version | Available Version | Pinned", LogLevel.Info).Should().BeTrue();
+            }
+        }
+
+        public class When_ChocolateyPackageService_runs_outdated_with_limited_output : ChocolateyPackageServiceSpecsBase
+        {
+            public override void Context()
+            {
+                base.Context();
+                Configuration.RegularOutput = false;
+
+                NugetService.Setup(n => n.GetOutdated(It.IsAny<ChocolateyConfiguration>()))
+                    .Returns(new ConcurrentDictionary<string, PackageResult>());
+            }
+
+            public override void Because()
+            {
+                Service.Outdated(Configuration);
+            }
+
+            [Fact]
+            public void Should_Not_Output_The_Column_Description()
+            {
+                MockLogger.ContainsMessage("Output is Id", LogLevel.Info).Should().BeFalse();
+            }
+        }
+
+        public class When_a_derived_ChocolateyPackageService_overrides_the_outdated_header : ChocolateyPackageServiceSpecsBase
+        {
+            private class HeaderOverridingPackageService : ChocolateyPackageService
+            {
+                public HeaderOverridingPackageService(
+                    INugetService nugetService,
+                    IPowershellService powershellService,
+                    IShimGenerationService shimgenService,
+                    IFileSystem fileSystem,
+                    IRegistryService registryService,
+                    IChocolateyPackageInformationService packageInfoService,
+                    IFilesService filesService,
+                    IAutomaticUninstallerService autoUninstallerService,
+                    IXmlService xmlService,
+                    IConfigTransformService configTransformService,
+                    IContainerResolver container)
+                    : base(nugetService, powershellService, shimgenService, fileSystem, registryService, packageInfoService, filesService, autoUninstallerService, xmlService, configTransformService, container)
+                {
+                }
+
+                protected override void OutputOutdatedRegularHeader(ChocolateyConfiguration config)
+                {
+                    this.Log().Info(ChocolateyLoggers.Important, "Output is Id | Instance | Version | Available Version | Pinned");
+                }
+            }
+
+            public override void Context()
+            {
+                base.Context();
+                Configuration.RegularOutput = true;
+
+                NugetService.Setup(n => n.GetOutdated(It.IsAny<ChocolateyConfiguration>()))
+                    .Returns(new ConcurrentDictionary<string, PackageResult>());
+
+                Service = new HeaderOverridingPackageService(
+                    NugetService.Object,
+                    PowershellService.Object,
+                    ShimGenerationService.Object,
+                    FileSystem.Object,
+                    RegistryService.Object,
+                    ChocolateyPackageInformationService.Object,
+                    FilesService.Object,
+                    AutomaticUninstallerService.Object,
+                    XmlService.Object,
+                    ConfigTransformService.Object,
+                    ContainerResolver.Object);
+            }
+
+            public override void Because()
+            {
+                Service.Outdated(Configuration);
+            }
+
+            [Fact]
+            public void Should_Output_The_Overridden_Column_Description()
+            {
+                using (new AssertionScope())
+                {
+                    MockLogger.ContainsMessage("Output is Id | Instance | Version | Available Version | Pinned", LogLevel.Info).Should().BeTrue();
+                    MockLogger.ContainsMessage("Output is Id | Version | Available Version | Pinned", LogLevel.Info).Should().BeFalse();
                 }
             }
         }

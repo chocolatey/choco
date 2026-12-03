@@ -897,9 +897,7 @@ Would have determined packages that are out of date based on what is
 
             if (config.RegularOutput)
             {
-                this.Log().Info(ChocolateyLoggers.Important, @"Outdated Packages
- Output is Id | Version | Available Version | Pinned
-");
+                OutputOutdatedRegularHeader(config);
             }
 
             config.PackageNames = ApplicationParameters.AllPackages;
@@ -938,6 +936,19 @@ Would have determined packages that are out of date based on what is
             }
 
             RandomlyNotifyAboutLicensedFeatures(config);
+        }
+
+        /// <summary>
+        ///   Writes the heading and column description shown above the results
+        ///   of <c>outdated</c> when regular (not limited) output is used.
+        ///   This may be overridden when the rows contain additional columns.
+        /// </summary>
+        /// <param name="config">The outdated configuration.</param>
+        protected virtual void OutputOutdatedRegularHeader(ChocolateyConfiguration config)
+        {
+            this.Log().Info(ChocolateyLoggers.Important, @"Outdated Packages
+ Output is Id | Version | Available Version | Pinned
+");
         }
 
         private IEnumerable<ChocolateyConfiguration> GetConfigFromInputAndPackageConfigInput(ChocolateyConfiguration config, ConcurrentDictionary<string, PackageResult> packageInstalls, IEnumerable<IAlternativeSourceRunner> alternativeSourceRunners)
