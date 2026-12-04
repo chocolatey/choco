@@ -9,6 +9,13 @@ Describe "Chocolatey Profile" -Tag Chocolatey, Profile, Environment {
         $licenseFile = "$env:ChocolateyInstall\license\chocolatey.license.xml"
         $licenseType = if (Test-Path $licenseFile) { ([xml](Get-Content -Path $licenseFile)).license.type }
         $notBusiness = 'Business', 'BusinessTrial' -notcontains $licenseType
+        $licenseFileExists = Test-Path $licenseFile
+
+        $configFile = "$env:ChocolateyInstall\config\chocolatey.config"
+        $previewFeaturesEnabled = $false
+        if (Test-Path $configFile) {
+            $previewFeaturesEnabled = $null -ne (([xml](Get-Content -Path $configFile)).chocolatey.features.feature | Where-Object { $_.name -eq 'allowPreviewFeatures' -and $_.enabled -eq 'true' })
+        }
 
         $ExportNotPresent = $true
         if (Test-ChocolateyVersionEqualOrHigherThan -Version "0.10.16-beta") {
@@ -112,31 +119,57 @@ Describe "Chocolatey Profile" -Tag Chocolatey, Profile, Environment {
 
             $Completions | Should -Contain "--allow-empty-checksums" -Because $becauseCompletions
             $Completions | Should -Contain "--allow-empty-checksums-secure" -Because $becauseCompletions
-            $Completions | Should -Contain "--append-use-original-location" -Because $becauseCompletions
             $Completions | Should -Contain "--cert=''" -Because $becauseCompletions
             $Completions | Should -Contain "--certpassword=''" -Because $becauseCompletions
             $Completions | Should -Contain "--disable-repository-optimizations" -Because $becauseCompletions
-            $Completions | Should -Contain "--download-location=''" -Because $becauseCompletions
-            $Completions | Should -Contain "--ignore-checksum" -Because $becauseCompletions
+            $Completions | Should -Contain "--ignore-checksums" -Because $becauseCompletions
             $Completions | Should -Contain "--ignore-dependencies" -Because $becauseCompletions
             $Completions | Should -Contain "--ignore-dependencies-from-source=''" -Because $becauseCompletions
             $Completions | Should -Contain "--ignore-unfound" -Because $becauseCompletions
             $Completions | Should -Contain "--installed-packages" -Because $becauseCompletions
-            $Completions | Should -Contain "--internalize" -Because $becauseCompletions
-            $Completions | Should -Contain "--internalize-all-urls" -Because $becauseCompletions
             $Completions | Should -Contain "--output-directory=''" -Because $becauseCompletions
             $Completions | Should -Contain "--password=''" -Because $becauseCompletions
             $Completions | Should -Contain "--prerelease" -Because $becauseCompletions
             $Completions | Should -Contain "--require-checksums" -Because $becauseCompletions
+            $Completions | Should -Contain "--source=''" -Because $becauseCompletions
+            $Completions | Should -Contain "--user=''" -Because $becauseCompletions
+            $Completions | Should -Contain "--version=''" -Because $becauseCompletions
+        }
+
+        It "Should list internalize and virus check completions for download (Business)" -Skip:$notBusiness {
+            $Command = "choco download "
+            $Completions = (TabExpansion2 -inputScript $Command -cursorColumn $Command.Length).CompletionMatches.CompletionText
+
+            $becauseCompletions = ($Completions -Join ", ")
+
+            $Completions | Should -Contain "--append-use-original-location" -Because $becauseCompletions
+            $Completions | Should -Contain "--download-location=''" -Because $becauseCompletions
+            $Completions | Should -Contain "--internalize" -Because $becauseCompletions
+            $Completions | Should -Contain "--internalize-all-urls" -Because $becauseCompletions
             $Completions | Should -Contain "--resources-location=''" -Because $becauseCompletions
             $Completions | Should -Contain "--skip-download-cache" -Because $becauseCompletions
             $Completions | Should -Contain "--skip-virus-check" -Because $becauseCompletions
-            $Completions | Should -Contain "--source=''" -Because $becauseCompletions
             $Completions | Should -Contain "--use-download-cache" -Because $becauseCompletions
-            $Completions | Should -Contain "--user=''" -Because $becauseCompletions
-            $Completions | Should -Contain "--version=''" -Because $becauseCompletions
             $Completions | Should -Contain "--virus-check" -Because $becauseCompletions
             $Completions | Should -Contain "--virus-positives-minimum=''" -Because $becauseCompletions
+        }
+
+        It "Should not list internalize or virus check completions for download without a Business license" -Skip:(!$licenseFileExists -or !$notBusiness) {
+            $Command = "choco download "
+            $Completions = (TabExpansion2 -inputScript $Command -cursorColumn $Command.Length).CompletionMatches.CompletionText
+
+            $becauseCompletions = ($Completions -Join ", ")
+
+            $Completions | Should -Not -Contain "--append-use-original-location" -Because $becauseCompletions
+            $Completions | Should -Not -Contain "--download-location=''" -Because $becauseCompletions
+            $Completions | Should -Not -Contain "--internalize" -Because $becauseCompletions
+            $Completions | Should -Not -Contain "--internalize-all-urls" -Because $becauseCompletions
+            $Completions | Should -Not -Contain "--resources-location=''" -Because $becauseCompletions
+            $Completions | Should -Not -Contain "--skip-download-cache" -Because $becauseCompletions
+            $Completions | Should -Not -Contain "--skip-virus-check" -Because $becauseCompletions
+            $Completions | Should -Not -Contain "--use-download-cache" -Because $becauseCompletions
+            $Completions | Should -Not -Contain "--virus-check" -Because $becauseCompletions
+            $Completions | Should -Not -Contain "--virus-positives-minimum=''" -Because $becauseCompletions
         }
 
         It "Should list Package Instances completions for <_> (Business)" -Skip:$notBusiness -ForEach @('info', 'install', 'pin', 'uninstall', 'upgrade') {
@@ -159,6 +192,62 @@ Describe "Chocolatey Profile" -Tag Chocolatey, Profile, Environment {
 
             $Completions | Should -Not -Contain "--instance=''" -Because ($Completions -Join ", ")
             $Completions | Should -Not -Contain "--include-instances" -Because ($Completions -Join ", ")
+        }
+
+        It "Should list --reason completion for <_> (Business)" -Skip:$notBusiness -ForEach @('install', 'pin', 'upgrade') {
+            $Command = "choco $_ "
+            $Completions = (TabExpansion2 -inputScript $Command -cursorColumn $Command.Length).CompletionMatches.CompletionText
+
+            $Completions | Should -Contain "--reason=''" -Because ($Completions -Join ", ")
+        }
+
+        It "Should not list --reason completion for <_> without a Business license" -Skip:(!$notBusiness) -ForEach @('install', 'pin', 'upgrade') {
+            $Command = "choco $_ "
+            $Completions = (TabExpansion2 -inputScript $Command -cursorColumn $Command.Length).CompletionMatches.CompletionText
+
+            $Completions | Should -Not -Contain "--reason=''" -Because ($Completions -Join ", ")
+        }
+
+        It "Should list --from-programs-and-features completion for uninstall (Licensed)" -Skip:(!$licenseFileExists) {
+            $Command = "choco uninstall "
+            $Completions = (TabExpansion2 -inputScript $Command -cursorColumn $Command.Length).CompletionMatches.CompletionText
+
+            $Completions | Should -Contain "--from-programs-and-features" -Because ($Completions -Join ", ")
+        }
+
+        It "Should not list --from-programs-and-features completion for uninstall without a license" -Skip:$licenseFileExists {
+            $Command = "choco uninstall "
+            $Completions = (TabExpansion2 -inputScript $Command -cursorColumn $Command.Length).CompletionMatches.CompletionText
+
+            $Completions | Should -Not -Contain "--from-programs-and-features" -Because ($Completions -Join ", ")
+        }
+
+        It "Should list --use-self-service completion for <_> (Business)" -Skip:$notBusiness -ForEach @('cache', 'download', 'info', 'install', 'list', 'new', 'optimize', 'outdated', 'pin', 'push', 'search', 'sync', 'uninstall', 'upgrade') {
+            $Command = "choco $_ "
+            $Completions = (TabExpansion2 -inputScript $Command -cursorColumn $Command.Length).CompletionMatches.CompletionText
+
+            $Completions | Should -Contain "--use-self-service" -Because ($Completions -Join ", ")
+        }
+
+        It "Should not list --use-self-service completion for <_> without a Business license" -Skip:(!$notBusiness) -ForEach @('cache', 'download', 'info', 'install', 'list', 'new', 'optimize', 'outdated', 'pin', 'push', 'search', 'sync', 'uninstall', 'upgrade') {
+            $Command = "choco $_ "
+            $Completions = (TabExpansion2 -inputScript $Command -cursorColumn $Command.Length).CompletionMatches.CompletionText
+
+            $Completions | Should -Not -Contain "--use-self-service" -Because ($Completions -Join ", ")
+        }
+
+        It "Should list convert as a command when preview features are enabled (Business)" -Skip:($notBusiness -or !$previewFeaturesEnabled) {
+            $Command = "choco "
+            $Completions = (TabExpansion2 -inputScript $Command -cursorColumn $Command.Length).CompletionMatches.CompletionText
+
+            $Completions | Should -Contain "convert" -Because ($Completions -Join ", ")
+        }
+
+        It "Should not list convert as a command when preview features are disabled" -Skip:$previewFeaturesEnabled {
+            $Command = "choco "
+            $Completions = (TabExpansion2 -inputScript $Command -cursorColumn $Command.Length).CompletionMatches.CompletionText
+
+            $Completions | Should -Not -Contain "convert" -Because ($Completions -Join ", ")
         }
 
         It "Should list completions for export" -Skip:$ExportNotPresent {
@@ -223,7 +312,7 @@ Describe "Chocolatey Profile" -Tag Chocolatey, Profile, Environment {
             $Completions | Should -Contain "--exit-when-reboot-detected" -Because $becauseCompletions
             $Completions | Should -Contain "--force-dependencies" -Because $becauseCompletions
             $Completions | Should -Contain "--forcex86" -Because $becauseCompletions
-            $Completions | Should -Contain "--ignore-checksum" -Because $becauseCompletions
+            $Completions | Should -Contain "--ignore-checksums" -Because $becauseCompletions
             $Completions | Should -Contain "--ignore-dependencies" -Because $becauseCompletions
             $Completions | Should -Contain "--ignore-detected-reboot" -Because $becauseCompletions
             $Completions | Should -Contain "--ignore-package-exit-codes" -Because $becauseCompletions
@@ -283,15 +372,42 @@ Describe "Chocolatey Profile" -Tag Chocolatey, Profile, Environment {
             $becauseCompletions = ($Completions -Join ", ")
 
             $Completions | Should -Contain "--automaticpackage" -Because $becauseCompletions
-            $Completions | Should -Contain "--download-checksum=''" -Because $becauseCompletions
-            $Completions | Should -Contain "--download-checksum-x64=''" -Because $becauseCompletions
-            $Completions | Should -Contain "--download-checksum-type=''" -Because $becauseCompletions
             $Completions | Should -Contain "--maintainer=''" -Because $becauseCompletions
             $Completions | Should -Contain "--name=''" -Because $becauseCompletions
             $Completions | Should -Contain "--output-directory=''" -Because $becauseCompletions
             $Completions | Should -Contain "--template=''" -Because $becauseCompletions
             $Completions | Should -Contain "--use-built-in-template" -Because $becauseCompletions
             $Completions | Should -Contain "--version=''" -Because $becauseCompletions
+        }
+
+        It "Should list download checksum and file completions for new (Licensed)" -Skip:(!$licenseFileExists) {
+            $Command = "choco new "
+            $Completions = (TabExpansion2 -inputScript $Command -cursorColumn $Command.Length).CompletionMatches.CompletionText
+
+            $becauseCompletions = ($Completions -Join ", ")
+
+            $Completions | Should -Contain "--download-checksum=''" -Because $becauseCompletions
+            $Completions | Should -Contain "--download-checksum-x64=''" -Because $becauseCompletions
+            $Completions | Should -Contain "--download-checksum-type=''" -Because $becauseCompletions
+            $Completions | Should -Contain "--file=''" -Because $becauseCompletions
+            $Completions | Should -Contain "--file64=''" -Because $becauseCompletions
+            $Completions | Should -Contain "--url=''" -Because $becauseCompletions
+            $Completions | Should -Contain "--url64=''" -Because $becauseCompletions
+        }
+
+        It "Should not list download checksum or file completions for new without a license" -Skip:$licenseFileExists {
+            $Command = "choco new "
+            $Completions = (TabExpansion2 -inputScript $Command -cursorColumn $Command.Length).CompletionMatches.CompletionText
+
+            $becauseCompletions = ($Completions -Join ", ")
+
+            $Completions | Should -Not -Contain "--download-checksum=''" -Because $becauseCompletions
+            $Completions | Should -Not -Contain "--download-checksum-x64=''" -Because $becauseCompletions
+            $Completions | Should -Not -Contain "--download-checksum-type=''" -Because $becauseCompletions
+            $Completions | Should -Not -Contain "--file=''" -Because $becauseCompletions
+            $Completions | Should -Not -Contain "--file64=''" -Because $becauseCompletions
+            $Completions | Should -Not -Contain "--url=''" -Because $becauseCompletions
+            $Completions | Should -Not -Contain "--url64=''" -Because $becauseCompletions
         }
 
         It "Should list completions for outdated" {
@@ -345,6 +461,18 @@ Describe "Chocolatey Profile" -Tag Chocolatey, Profile, Environment {
             $Completions | Should -Contain "--source=''" -Because $becauseCompletions
         }
 
+        It "Should list completions for push (Business)" -Skip:$notBusiness {
+            $Command = "choco push "
+            $Completions = (TabExpansion2 -inputScript $Command -cursorColumn $Command.Length).CompletionMatches.CompletionText
+
+            $becauseCompletions = ($Completions -Join ", ")
+
+            $Completions | Should -Contain "--client-code=''" -Because $becauseCompletions
+            $Completions | Should -Contain "--endpoint=''" -Because $becauseCompletions
+            $Completions | Should -Contain "--redirect-url=''" -Because $becauseCompletions
+            $Completions | Should -Contain "--skip-cleanup" -Because $becauseCompletions
+        }
+
         It "Should list completions for rule" {
             $Command = "choco rule "
             $Completions = (TabExpansion2 -inputScript $Command -cursorColumn $Command.Length).CompletionMatches.CompletionText
@@ -384,6 +512,7 @@ Describe "Chocolatey Profile" -Tag Chocolatey, Profile, Environment {
             $Completions | Should -Contain "--prerelease" -Because $becauseCompletions
             $Completions | Should -Contain "--source=''" -Because $becauseCompletions
             $Completions | Should -Contain "--user=''" -Because $becauseCompletions
+            $Completions | Should -Contain "--version=''" -Because $becauseCompletions
         }
 
         It "Should list completions for source" {
@@ -519,6 +648,24 @@ Describe "Chocolatey Profile" -Tag Chocolatey, Profile, Environment {
                 $becauseCompletions = ($Completions -Join ", ")
 
                 $Completions | Should -Contain "--source='https://test.com/api/add/'" -Because $becauseCompletions
+            }
+
+            # The exclusion is only meaningful once the same completion has shown it can return the key, otherwise
+            # a completion that returns nothing at all would pass the negative check.
+            It "Should only list completions for apikey remove that match a partial source" {
+                $Command = "choco apikey remove --source='https://test"
+                $Completions = (TabExpansion2 -inputScript $Command -cursorColumn $Command.Length).CompletionMatches.CompletionText
+
+                $becauseCompletions = ($Completions -Join ", ")
+
+                $Completions | Should -Contain "--source='https://test.com/api/add/'" -Because $becauseCompletions
+
+                $Command = "choco apikey remove --source='https://nomatch"
+                $Completions = (TabExpansion2 -inputScript $Command -cursorColumn $Command.Length).CompletionMatches.CompletionText
+
+                $becauseCompletions = ($Completions -Join ", ")
+
+                $Completions | Should -Not -Contain "--source='https://test.com/api/add/'" -Because $becauseCompletions
             }
 
             It "Should list completions for feature enable" {
@@ -722,6 +869,53 @@ Describe "Chocolatey Profile" -Tag Chocolatey, Profile, Environment {
                 $Completions | Should -Not -Contain "--version='1.1.0'" -Because $becauseCompletions
                 $Completions | Should -Not -Contain "--version='1.0.1'" -Because $becauseCompletions
                 $Completions | Should -Not -Contain "--version='1.0.0'" -Because $becauseCompletions
+            }
+
+            It "Should list installed package names for upgrade" {
+                $Command = "choco upgrade upgradep"
+                $Completions = (TabExpansion2 -inputScript $Command -cursorColumn $Command.Length).CompletionMatches.CompletionText
+
+                $becauseCompletions = ($Completions -Join ", ")
+
+                $Completions | Should -Contain "upgradepackage" -Because $becauseCompletions
+                $Completions | Should -Not -Contain "all" -Because $becauseCompletions
+            }
+
+            It "Should list all for upgrade" {
+                $Command = "choco upgrade al"
+                $Completions = (TabExpansion2 -inputScript $Command -cursorColumn $Command.Length).CompletionMatches.CompletionText
+
+                $becauseCompletions = ($Completions -Join ", ")
+
+                $Completions | Should -Contain "all" -Because $becauseCompletions
+                $Completions | Should -Not -Contain "upgradepackage" -Because $becauseCompletions
+            }
+
+            It "Should list installed package names for uninstall" {
+                $Command = "choco uninstall upgradep"
+                $Completions = (TabExpansion2 -inputScript $Command -cursorColumn $Command.Length).CompletionMatches.CompletionText
+
+                $becauseCompletions = ($Completions -Join ", ")
+
+                $Completions | Should -Contain "upgradepackage" -Because $becauseCompletions
+            }
+
+            It "Should list remote package names for install" {
+                $Command = "choco install upgradep"
+                $Completions = (TabExpansion2 -inputScript $Command -cursorColumn $Command.Length).CompletionMatches.CompletionText
+
+                $becauseCompletions = ($Completions -Join ", ")
+
+                $Completions | Should -Contain "upgradepackage" -Because $becauseCompletions
+            }
+
+            It "Should list packages.config for install" {
+                $Command = "choco install pack"
+                $Completions = (TabExpansion2 -inputScript $Command -cursorColumn $Command.Length).CompletionMatches.CompletionText
+
+                $becauseCompletions = ($Completions -Join ", ")
+
+                $Completions | Should -Contain "packages.config" -Because $becauseCompletions
             }
         }
     }

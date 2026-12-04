@@ -47,16 +47,16 @@ $commandOptions = @{
     export    = "--include-version --output-file-path=''"
     feature   = "--name=''"
     info      = "--cert='' --certpassword='' --disable-repository-optimizations --include-configured-sources --local-only --password='' --prerelease --source='' --user='' --version=''"
-    install   = "--allow-downgrade --allow-empty-checksums --allow-empty-checksums-secure --apply-args-to-dependencies --apply-package-parameters-to-dependencies --cert='' --certpassword='' --disable-repository-optimizations --download-checksum='' --download-checksum-x64='' --download-checksum-type='' --download-checksum-type-x64='' --exit-when-reboot-detected --force-dependencies --forcex86 --ignore-checksum --ignore-dependencies --ignore-detected-reboot --ignore-package-exit-codes --include-configured-sources --install-arguments='' --not-silent --override-arguments --package-parameters='' --password='' --pin --prerelease --require-checksums --skip-hooks --skip-scripts --source='' --stop-on-first-failure --use-package-exit-codes --user='' --version=''"
+    install   = "--allow-downgrade --allow-empty-checksums --allow-empty-checksums-secure --apply-args-to-dependencies --apply-package-parameters-to-dependencies --cert='' --certpassword='' --disable-repository-optimizations --download-checksum='' --download-checksum-x64='' --download-checksum-type='' --download-checksum-type-x64='' --exit-when-reboot-detected --force-dependencies --forcex86 --ignore-checksums --ignore-dependencies --ignore-detected-reboot --ignore-package-exit-codes --include-configured-sources --install-arguments='' --not-silent --override-arguments --package-parameters='' --password='' --pin --prerelease --require-checksums --skip-hooks --skip-scripts --source='' --stop-on-first-failure --use-package-exit-codes --user='' --version=''"
     license   = ""
     list      = "--by-id-only --by-tag-only --detail --exact --id-only --id-starts-with --ignore-pinned --include-programs --page='' --page-size='' --prerelease --source='' --version=''"
-    new       = "--automaticpackage --download-checksum='' --download-checksum-x64='' --download-checksum-type='' --maintainer='' --name='' --output-directory='' --template='' --use-built-in-template --version=''"
+    new       = "--automaticpackage --maintainer='' --name='' --output-directory='' --template='' --use-built-in-template --version=''"
     outdated  = "--cert='' --certpassword='' --disable-repository-optimizations --ignore-pinned --ignore-unfound --include-configured-sources --password='' --prerelease --source='' --user=''"
     pack      = "--output-directory='' --version=''"
     pin       = "--name='' --version=''"
     push      = "--api-key='' --source=''"
     rule      = "--name=''"
-    search    = "--all-versions --approved-only --by-id-only --by-tag-only --cert='' --certpassword='' --detail --disable-repository-optimizations --download-cache-only --exact --id-only --id-starts-with --include-configured-sources --include-programs --not-broken --order-by='' --order-by-popularity --page='' --page-size='' --password='' --prerelease --source='' --user=''"
+    search    = "--all-versions --approved-only --by-id-only --by-tag-only --cert='' --certpassword='' --detail --disable-repository-optimizations --download-cache-only --exact --id-only --id-starts-with --include-configured-sources --include-programs --not-broken --order-by='' --order-by-popularity --page='' --page-size='' --password='' --prerelease --source='' --user='' --version=''"
     source    = "--admin-only --allow-self-service --bypass-proxy --cert='' --certpassword='' --name='' --password='' --priority='' --source='' --user=''"
     support   = ""
     template  = "--name=''"
@@ -74,15 +74,15 @@ if (Test-Path $licenseFile) {
         'optimize'
     )
 
-    $commandOptions.download = "--allow-empty-checksums --allow-empty-checksums-secure --append-use-original-location --cert='' --certpassword='' --disable-repository-optimizations --download-location='' --ignore-checksum --ignore-dependencies --ignore-dependencies-from-source='' --ignore-unfound --installed-packages --internalize --internalize-all-urls --output-directory='' --password='' --prerelease --require-checksums --resources-location='' --skip-download-cache --skip-virus-check --source='' --use-download-cache --user='' --version='' --virus-check --virus-positives-minimum=''"
+    $commandOptions.download = "--allow-empty-checksums --allow-empty-checksums-secure --cert='' --certpassword='' --disable-repository-optimizations --ignore-checksums --ignore-dependencies --ignore-dependencies-from-source='' --ignore-unfound --installed-packages --output-directory='' --password='' --prerelease --require-checksums --source='' --user='' --version=''"
     $commandOptions.optimize = "--id='' --reduce-nupkg-only"
 
     # Add pro switches to commands that have additional switches on Pro
-    $proInstallUpgradeOptions = " --install-arguments-sensitive='' --install-directory='' --max-download-bits-per-second='' --no-reduce-package-size --package-parameters-sensitive='' --reason='' --reduce-package-size --reduce-nupkg-only --skip-download-cache --skip-virus-check --use-download-cache --virus-check --virus-positives-minimum=''"
+    $proInstallUpgradeOptions = " --install-arguments-sensitive='' --install-directory='' --max-download-bits-per-second='' --no-reduce-package-size --package-parameters-sensitive='' --reduce-package-size --reduce-nupkg-only --skip-download-cache --skip-virus-check --use-download-cache --virus-check --virus-positives-minimum=''"
 
     $commandOptions.install += $proInstallUpgradeOptions
-    $commandOptions.new += " --build-package --pause-on-error --use-original-location"
-    $commandOptions.pin += " --reason=''"
+    $commandOptions.new += " --build-package --download-checksum='' --download-checksum-x64='' --download-checksum-type='' --file='' --file64='' --pause-on-error --url='' --url64='' --use-original-location"
+    $commandOptions.uninstall += " --from-programs-and-features"
     $commandOptions.upgrade += $proInstallUpgradeOptions + " --exclude-chocolatey-packages-during-upgrade-all --include-chocolatey-packages-during-upgrade-all"
 
     # Add Business-only commands and options if the license is a Business or Trial license
@@ -94,16 +94,33 @@ if (Test-Path $licenseFile) {
         # Add business-only commands
         $script:chocoCommands = @(
             $script:chocoCommands
-            'convert'
             'sync'
         )
 
-        $commandOptions.convert = "--ignore-dependencies --include-all --to-format=''"
+        # convert is a preview command, which is only registered when the
+        # allowPreviewFeatures feature is enabled in the global config file.
+        $previewFeaturesEnabled = $false
+        $configFile = "$env:ChocolateyInstall\config\chocolatey.config"
+        if (Test-Path $configFile) {
+            try {
+                [xml]$configXml = Get-Content -Path $configFile -ErrorAction Stop
+                $previewFeaturesEnabled = $null -ne ($configXml.chocolatey.features.feature | Where-Object { $_.name -eq 'allowPreviewFeatures' -and $_.enabled -eq 'true' })
+            }
+            catch {
+                $previewFeaturesEnabled = $false
+            }
+        }
+
+        if ($previewFeaturesEnabled) {
+            $script:chocoCommands += 'convert'
+            $commandOptions.convert = "--ignore-dependencies --include-all --to-format=''"
+        }
+
+        $commandOptions.download += " --append-use-original-location --download-location='' --internalize --internalize-all-urls --resources-location='' --skip-download-cache --skip-virus-check --use-download-cache --virus-check --virus-positives-minimum=''"
         $commandOptions.list += " --show-audit"
-        $commandOptions.new += " --file='' --file64='' --from-programs-and-features --include-architecture-in-name --remove-architecture-from-name --url='' --url64=''"
-        $commandOptions.push += " --client-code='' --endpoint='' redirect-url='' --skip-cleanup"
+        $commandOptions.new += " --from-programs-and-features --include-architecture-in-name --remove-architecture-from-name"
+        $commandOptions.push += " --client-code='' --endpoint='' --redirect-url='' --skip-cleanup"
         $commandOptions.sync = "--id='' --output-directory='' --package-id=''"
-        $commandOptions.uninstall += " --from-programs-and-features"
 
         # Add the Package Instances options to the commands that support them
         $instanceCommands = 'info', 'install', 'pin', 'uninstall', 'upgrade'
@@ -116,8 +133,18 @@ if (Test-Path $licenseFile) {
             $commandOptions.$command += ' --include-instances'
         }
 
+        # Add --reason to the commands that support it
+        $reasonCommands = 'install', 'pin', 'upgrade'
+        foreach ($command in $reasonCommands) {
+            $commandOptions.$command += " --reason=''"
+        }
+
         # Add --use-self-service to commands that support it
-        $selfServiceCommands = 'download', 'info', 'install', 'list', 'optimize', 'outdated', 'pin', 'push', 'search', 'sync', 'uninstall', 'upgrade'
+        $selfServiceCommands = 'cache', 'download', 'info', 'install', 'list', 'new', 'optimize', 'outdated', 'pin', 'push', 'search', 'sync', 'uninstall', 'upgrade'
+        if ($previewFeaturesEnabled) {
+            $selfServiceCommands += 'convert'
+        }
+
         foreach ($command in $selfServiceCommands) {
             $commandOptions.$command += ' --use-self-service'
         }
@@ -183,11 +210,10 @@ function script:chocoLocalPackagesUpgrade($filter) {
     if ($filter -and $filter.StartsWith(".")) {
         return;
     } #file search
-    @('all|') + @(& $script:choco list $filter --limit-output --id-starts-with --include-headers) |
+    @('all') + @(@(& $script:choco list $filter --limit-output --id-starts-with --include-headers) |
         ConvertFrom-Csv -Delimiter '|' |
-        Select-Object -ExpandProperty Id
-        Where-Object { $_ -like "$filter*" } |
-        ForEach-Object { $_.Split('|')[0] }
+        Select-Object -ExpandProperty Id) |
+        Where-Object { $_ -like "$filter*" }
 }
 
 function script:chocoLocalPinnedPackages() {
@@ -200,11 +226,10 @@ function script:chocoRemotePackages($filter) {
     if ($filter -and $filter.StartsWith(".")) {
         return;
     } #file search
-    @('packages.config|') + @(& $script:choco search $filter --page='0' --page-size='30' --limit-output --id-starts-with --include-headers --order-by='popularity') |
+    @('packages.config') + @(@(& $script:choco search $filter --page='0' --page-size='30' --limit-output --id-starts-with --include-headers --order-by='popularity') |
         ConvertFrom-Csv -Delimiter '|' |
-        Select-Object -ExpandProperty Id
-        Where-Object { $_ -like "$filter*" } |
-        ForEach-Object { $_.Split('|')[0] }
+        Select-Object -ExpandProperty Id) |
+        Where-Object { $_ -like "$filter*" }
 }
 
 function script:chocoRemotePackageVersions($Name, $Version) {
@@ -268,7 +293,7 @@ function ChocolateyTabExpansion($lastBlock) {
 
         # Custom completion choco apikey remove
         "^apikey remove.*--source='?(?<source>.*)'?$" {
-            $name = $matches['source']
+            $source = $matches['source']
             return chocoApiKeysList | Where-Object { $_ -like "*$source*" } | ForEach-Object { "--source='$_'"}
         }
 
