@@ -15,7 +15,7 @@ Chocolatey uses a number of 3rd party components. Their details are below.
 * [Chocolatey CLI / Chocolatey.Lib](#chocolatey-cli--chocolateylib)
   * [Apache v2.0 License](#apache-v20-license-1)
     * [Checksum@0.3.1](#checksum031)
-    * [Chocolatey.NuGet.Client@3.5.0](#chocolateynugetclient350)
+    * [Chocolatey.NuGet.Client@3.6.0](#chocolateynugetclient360)
     * [log4net@rel/3.3.1](#log4netrel331)
   * [BSD-3-Clause](#bsd-3-clause-1)
     * [Rhino.Licensing@1.4.1](#rhinolicensing141)
@@ -25,7 +25,7 @@ Chocolatey uses a number of 3rd party components. Their details are below.
     * [SimpleInjector@v5.5.0](#simpleinjectorv550)
     * [System.Reactive@rxnet-v6.1.0](#systemreactiverxnet-v610)
   * [Other](#other)
-    * [7-Zip@26.05](#7-zip2605)
+    * [7-Zip@26.06](#7-zip2606)
     * [Shim Generator (shimgen)@2.0.0](#shim-generator-\(shimgen\)200)
 
 ## Open Source License Types (Reference)
@@ -293,9 +293,9 @@ https://www.apache.org/licenses/LICENSE-2.0
 
 [Checksum](https://github.com/chocolatey/checksum) - [License terms.](https://github.com/chocolatey/checksum/blob/89a1b39cbc05624aacefae416b3e954475838ecb/LICENSE)
 
-#### Chocolatey.NuGet.Client@3.5.0
+#### Chocolatey.NuGet.Client@3.6.0
 
-[Chocolatey.NuGet.Client](https://github.com/NuGet/NuGet.Client) [(modified)](https://github.com/chocolatey/NuGet.Client) - [License terms.](https://github.com/chocolatey/NuGet.Client/blob/d08e5cc246b384fd424e99371168d7cf4534723e/LICENSE.txt)
+[Chocolatey.NuGet.Client](https://github.com/NuGet/NuGet.Client) [(modified)](https://github.com/chocolatey/NuGet.Client) - [License terms.](https://github.com/chocolatey/NuGet.Client/blob/063e549119e0a2abb43bb756b2c7ba1bbf7a3b31/LICENSE.txt)
 
 #### log4net@rel/3.3.1
 
@@ -327,7 +327,7 @@ https://www.apache.org/licenses/LICENSE-2.0
 
 ### Other
 
-#### 7-Zip@26.05
+#### 7-Zip@26.06
 
 [7-Zip](https://www.7-zip.org/) - [License terms.](https://www.7-zip.org/license.txt)
 

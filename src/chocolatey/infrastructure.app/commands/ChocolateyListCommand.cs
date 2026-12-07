@@ -33,6 +33,12 @@ namespace chocolatey.infrastructure.app.commands
     {
         private readonly IChocolateyPackageService _packageService;
 
+        /// <summary>
+        /// The paging options that were passed. They are obsolete, and are only warned about
+        /// once parsing has finished.
+        /// </summary>
+        private readonly List<string> _obsoletePagingOptionsUsed = new List<string>();
+
         [Obsolete("Remove unsupported argument in V3!")]
         private readonly string[] _unsupportedArguments = new[]
         {
@@ -102,9 +108,11 @@ namespace chocolatey.infrastructure.app.commands
                      "Version - Specific version of a package to return.",
                      option => configuration.Version = option.UnquoteSafe())
                 .Add("page=",
-                     "Page - the 'page' of results to return. Defaults to return all results.",
+                     "Page - the 'page' of results to return. Defaults to return all results. OBSOLETE - will be removed in v3.0.0.",
                      option =>
                      {
+                         _obsoletePagingOptionsUsed.Add("--page");
+
                          if (int.TryParse(option, out var page))
                          {
                              configuration.ListCommand.Page = page;
@@ -115,9 +123,11 @@ namespace chocolatey.infrastructure.app.commands
                          }
                      })
                 .Add("page-size=", // Does it make sense to have paging on local packages?
-                     "Page Size - the amount of package results to return per page. Defaults to 25.",
+                     "Page Size - the amount of package results to return per page. Defaults to 25. OBSOLETE - will be removed in v3.0.0.",
                      option =>
                      {
+                         _obsoletePagingOptionsUsed.Add("--page-size");
+
                          configuration.ListCommand.PageSize = int.Parse(option);
                          configuration.ListCommand.ExplicitPageSize = true;
                      })
@@ -183,7 +193,22 @@ namespace chocolatey.infrastructure.app.commands
 
         public virtual void Validate(ChocolateyConfiguration configuration)
         {
-            // There is nothing to validate.
+            // The options are warned about here rather than when they are parsed, as
+            // limit-output may not have been parsed yet at that point.
+            foreach (var option in _obsoletePagingOptionsUsed.Distinct())
+            {
+                var message = "The {0} option is obsolete for the list command and will be removed in version 3.0.0 of Chocolatey CLI.".FormatWith(option);
+
+                if (configuration.RegularOutput)
+                {
+                    this.Log().Warn(message);
+                }
+                else
+                {
+                    // Scripts using limit-output parse the console output, so keep it unchanged.
+                    this.Log().Warn(ChocolateyLoggers.LogFileOnly, message);
+                }
+            }
         }
 
         public virtual void HelpMessage(ChocolateyConfiguration configuration)

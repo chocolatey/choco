@@ -47,16 +47,16 @@ $commandOptions = @{
     export    = "--include-version --output-file-path=''"
     feature   = "--name=''"
     info      = "--cert='' --certpassword='' --disable-repository-optimizations --include-configured-sources --local-only --password='' --prerelease --source='' --user='' --version=''"
-    install   = "--allow-downgrade --allow-empty-checksums --allow-empty-checksums-secure --apply-args-to-dependencies --apply-package-parameters-to-dependencies --cert='' --certpassword='' --disable-repository-optimizations --download-checksum='' --download-checksum-x64='' --download-checksum-type='' --download-checksum-type-x64='' --exit-when-reboot-detected --force-dependencies --forcex86 --ignore-checksum --ignore-dependencies --ignore-detected-reboot --ignore-package-exit-codes --include-configured-sources --install-arguments='' --not-silent --override-arguments --package-parameters='' --password='' --pin --prerelease --require-checksums --skip-hooks --skip-scripts --source='' --stop-on-first-failure --use-package-exit-codes --user='' --version=''"
+    install   = "--allow-downgrade --allow-empty-checksums --allow-empty-checksums-secure --apply-args-to-dependencies --apply-package-parameters-to-dependencies --cert='' --certpassword='' --disable-repository-optimizations --download-checksum='' --download-checksum-x64='' --download-checksum-type='' --download-checksum-type-x64='' --exit-when-reboot-detected --force-dependencies --forcex86 --ignore-checksums --ignore-dependencies --ignore-detected-reboot --ignore-package-exit-codes --include-configured-sources --install-arguments='' --not-silent --override-arguments --package-parameters='' --password='' --pin --prerelease --require-checksums --skip-hooks --skip-scripts --source='' --stop-on-first-failure --use-package-exit-codes --user='' --version=''"
     license   = ""
     list      = "--by-id-only --by-tag-only --detail --exact --id-only --id-starts-with --ignore-pinned --include-programs --page='' --page-size='' --prerelease --source='' --version=''"
-    new       = "--automaticpackage --download-checksum='' --download-checksum-x64='' --download-checksum-type='' --maintainer='' --name='' --output-directory='' --template='' --use-built-in-template --version=''"
+    new       = "--automaticpackage --maintainer='' --name='' --output-directory='' --template='' --use-built-in-template --version=''"
     outdated  = "--cert='' --certpassword='' --disable-repository-optimizations --ignore-pinned --ignore-unfound --include-configured-sources --password='' --prerelease --source='' --user=''"
     pack      = "--output-directory='' --version=''"
     pin       = "--name='' --version=''"
     push      = "--api-key='' --source=''"
     rule      = "--name=''"
-    search    = "--all-versions --approved-only --by-id-only --by-tag-only --cert='' --certpassword='' --detail --disable-repository-optimizations --download-cache-only --exact --id-only --id-starts-with --include-configured-sources --include-programs --not-broken --order-by='' --order-by-popularity --page='' --page-size='' --password='' --prerelease --source='' --user=''"
+    search    = "--all-versions --approved-only --by-id-only --by-tag-only --cert='' --certpassword='' --detail --disable-repository-optimizations --download-cache-only --exact --id-only --id-starts-with --include-configured-sources --include-programs --not-broken --order-by='' --order-by-popularity --page='' --page-size='' --password='' --prerelease --source='' --user='' --version=''"
     source    = "--admin-only --allow-self-service --bypass-proxy --cert='' --certpassword='' --name='' --password='' --priority='' --source='' --user=''"
     support   = ""
     template  = "--name=''"
@@ -74,15 +74,15 @@ if (Test-Path $licenseFile) {
         'optimize'
     )
 
-    $commandOptions.download = "--allow-empty-checksums --allow-empty-checksums-secure --append-use-original-location --cert='' --certpassword='' --disable-repository-optimizations --download-location='' --ignore-checksum --ignore-dependencies --ignore-dependencies-from-source='' --ignore-unfound --installed-packages --internalize --internalize-all-urls --output-directory='' --password='' --prerelease --require-checksums --resources-location='' --skip-download-cache --skip-virus-check --source='' --use-download-cache --user='' --version='' --virus-check --virus-positives-minimum=''"
+    $commandOptions.download = "--allow-empty-checksums --allow-empty-checksums-secure --cert='' --certpassword='' --disable-repository-optimizations --ignore-checksums --ignore-dependencies --ignore-dependencies-from-source='' --ignore-unfound --installed-packages --output-directory='' --password='' --prerelease --require-checksums --source='' --user='' --version=''"
     $commandOptions.optimize = "--id='' --reduce-nupkg-only"
 
     # Add pro switches to commands that have additional switches on Pro
-    $proInstallUpgradeOptions = " --install-arguments-sensitive='' --install-directory='' --max-download-bits-per-second='' --no-reduce-package-size --package-parameters-sensitive='' --reason='' --reduce-package-size --reduce-nupkg-only --skip-download-cache --skip-virus-check --use-download-cache --virus-check --virus-positives-minimum=''"
+    $proInstallUpgradeOptions = " --install-arguments-sensitive='' --install-directory='' --max-download-bits-per-second='' --no-reduce-package-size --package-parameters-sensitive='' --reduce-package-size --reduce-nupkg-only --skip-download-cache --skip-virus-check --use-download-cache --virus-check --virus-positives-minimum=''"
 
     $commandOptions.install += $proInstallUpgradeOptions
-    $commandOptions.new += " --build-package --pause-on-error --use-original-location"
-    $commandOptions.pin += " --reason=''"
+    $commandOptions.new += " --build-package --download-checksum='' --download-checksum-x64='' --download-checksum-type='' --file='' --file64='' --pause-on-error --url='' --url64='' --use-original-location"
+    $commandOptions.uninstall += " --from-programs-and-features"
     $commandOptions.upgrade += $proInstallUpgradeOptions + " --exclude-chocolatey-packages-during-upgrade-all --include-chocolatey-packages-during-upgrade-all"
 
     # Add Business-only commands and options if the license is a Business or Trial license
@@ -94,19 +94,57 @@ if (Test-Path $licenseFile) {
         # Add business-only commands
         $script:chocoCommands = @(
             $script:chocoCommands
-            'convert'
             'sync'
         )
 
-        $commandOptions.convert = "--ignore-dependencies --include-all --to-format=''"
+        # convert is a preview command, which is only registered when the
+        # allowPreviewFeatures feature is enabled in the global config file.
+        $previewFeaturesEnabled = $false
+        $configFile = "$env:ChocolateyInstall\config\chocolatey.config"
+        if (Test-Path $configFile) {
+            try {
+                [xml]$configXml = Get-Content -Path $configFile -ErrorAction Stop
+                $previewFeaturesEnabled = $null -ne ($configXml.chocolatey.features.feature | Where-Object { $_.name -eq 'allowPreviewFeatures' -and $_.enabled -eq 'true' })
+            }
+            catch {
+                $previewFeaturesEnabled = $false
+            }
+        }
+
+        if ($previewFeaturesEnabled) {
+            $script:chocoCommands += 'convert'
+            $commandOptions.convert = "--ignore-dependencies --include-all --to-format=''"
+        }
+
+        $commandOptions.download += " --append-use-original-location --download-location='' --internalize --internalize-all-urls --resources-location='' --skip-download-cache --skip-virus-check --use-download-cache --virus-check --virus-positives-minimum=''"
         $commandOptions.list += " --show-audit"
-        $commandOptions.new += " --file='' --file64='' --from-programs-and-features --include-architecture-in-name --remove-architecture-from-name --url='' --url64=''"
-        $commandOptions.push += " --client-code='' --endpoint='' redirect-url='' --skip-cleanup"
+        $commandOptions.new += " --from-programs-and-features --include-architecture-in-name --remove-architecture-from-name"
+        $commandOptions.push += " --client-code='' --endpoint='' --redirect-url='' --skip-cleanup"
         $commandOptions.sync = "--id='' --output-directory='' --package-id=''"
-        $commandOptions.uninstall += " --from-programs-and-features"
+
+        # Add the Package Instances options to the commands that support them
+        $instanceCommands = 'info', 'install', 'pin', 'uninstall', 'upgrade'
+        foreach ($command in $instanceCommands) {
+            $commandOptions.$command += " --instance=''"
+        }
+
+        $includeInstancesCommands = 'download', 'export', 'list', 'optimize', 'outdated', 'pin', 'upgrade'
+        foreach ($command in $includeInstancesCommands) {
+            $commandOptions.$command += ' --include-instances'
+        }
+
+        # Add --reason to the commands that support it
+        $reasonCommands = 'install', 'pin', 'upgrade'
+        foreach ($command in $reasonCommands) {
+            $commandOptions.$command += " --reason=''"
+        }
 
         # Add --use-self-service to commands that support it
-        $selfServiceCommands = 'download', 'info', 'install', 'list', 'optimize', 'outdated', 'pin', 'push', 'search', 'sync', 'uninstall', 'upgrade'
+        $selfServiceCommands = 'cache', 'download', 'info', 'install', 'list', 'new', 'optimize', 'outdated', 'pin', 'push', 'search', 'sync', 'uninstall', 'upgrade'
+        if ($previewFeaturesEnabled) {
+            $selfServiceCommands += 'convert'
+        }
+
         foreach ($command in $selfServiceCommands) {
             $commandOptions.$command += ' --use-self-service'
         }
@@ -172,11 +210,10 @@ function script:chocoLocalPackagesUpgrade($filter) {
     if ($filter -and $filter.StartsWith(".")) {
         return;
     } #file search
-    @('all|') + @(& $script:choco list $filter --limit-output --id-starts-with --include-headers) |
+    @('all') + @(@(& $script:choco list $filter --limit-output --id-starts-with --include-headers) |
         ConvertFrom-Csv -Delimiter '|' |
-        Select-Object -ExpandProperty Id
-        Where-Object { $_ -like "$filter*" } |
-        ForEach-Object { $_.Split('|')[0] }
+        Select-Object -ExpandProperty Id) |
+        Where-Object { $_ -like "$filter*" }
 }
 
 function script:chocoLocalPinnedPackages() {
@@ -189,11 +226,10 @@ function script:chocoRemotePackages($filter) {
     if ($filter -and $filter.StartsWith(".")) {
         return;
     } #file search
-    @('packages.config|') + @(& $script:choco search $filter --page='0' --page-size='30' --limit-output --id-starts-with --include-headers --order-by='popularity') |
+    @('packages.config') + @(@(& $script:choco search $filter --page='0' --page-size='30' --limit-output --id-starts-with --include-headers --order-by='popularity') |
         ConvertFrom-Csv -Delimiter '|' |
-        Select-Object -ExpandProperty Id
-        Where-Object { $_ -like "$filter*" } |
-        ForEach-Object { $_.Split('|')[0] }
+        Select-Object -ExpandProperty Id) |
+        Where-Object { $_ -like "$filter*" }
 }
 
 function script:chocoRemotePackageVersions($Name, $Version) {
@@ -257,7 +293,7 @@ function ChocolateyTabExpansion($lastBlock) {
 
         # Custom completion choco apikey remove
         "^apikey remove.*--source='?(?<source>.*)'?$" {
-            $name = $matches['source']
+            $source = $matches['source']
             return chocoApiKeysList | Where-Object { $_ -like "*$source*" } | ForEach-Object { "--source='$_'"}
         }
 
@@ -477,8 +513,8 @@ else { # PowerShell v5+: use the Register-ArgumentCompleter cmdlet (PowerShell n
 # SIG # Begin signature block
 # MIInYgYJKoZIhvcNAQcCoIInUzCCJ08CAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCB41v3fis5dFblL
-# IWVNV+gAuIJm8OpHIaguevvHkZkljaCCIN8wggWNMIIEdaADAgECAhAOmxiO+dAt
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCAYBPjppREdWifV
+# irde/p4M5TZnzWDp6V8DmvIV9LB1oaCCIN8wggWNMIIEdaADAgECAhAOmxiO+dAt
 # 5+/bUOIIQBhaMA0GCSqGSIb3DQEBDAUAMGUxCzAJBgNVBAYTAlVTMRUwEwYDVQQK
 # EwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5jb20xJDAiBgNV
 # BAMTG0RpZ2lDZXJ0IEFzc3VyZWQgSUQgUm9vdCBDQTAeFw0yMjA4MDEwMDAwMDBa
@@ -617,25 +653,25 @@ else { # PowerShell v5+: use the Register-ArgumentCompleter cmdlet (PowerShell n
 # YcpmI4R13Q7owmRthK1hnuq4EOQIcoTPbQXiaRzULbYrcOnJi7EbXcqdeAAnZAyV
 # b6zGqAaE9Sw4RYvkosL5IlBgrdIwSFJMbeirBoM2GukIHQ8UaEu3l1PoNQvVbqM1
 # 8zHiN4WA4rp9G9wfcAlZWq9iKF34sA+Xu03qSVaKPKn6YJMl5PfUsDCCBu0wggTV
-# oAMCAQICEAqA7xhLjfEFgtHEdqeVdGgwDQYJKoZIhvcNAQELBQAwaTELMAkGA1UE
+# oAMCAQICEAhP3DNPfkVO28MPj/mSGDUwDQYJKoZIhvcNAQELBQAwaTELMAkGA1UE
 # BhMCVVMxFzAVBgNVBAoTDkRpZ2lDZXJ0LCBJbmMuMUEwPwYDVQQDEzhEaWdpQ2Vy
 # dCBUcnVzdGVkIEc0IFRpbWVTdGFtcGluZyBSU0E0MDk2IFNIQTI1NiAyMDI1IENB
-# MTAeFw0yNTA2MDQwMDAwMDBaFw0zNjA5MDMyMzU5NTlaMGMxCzAJBgNVBAYTAlVT
+# MTAeFw0yNjA4MDUwMDAwMDBaFw0zNzExMDQyMzU5NTlaMGMxCzAJBgNVBAYTAlVT
 # MRcwFQYDVQQKEw5EaWdpQ2VydCwgSW5jLjE7MDkGA1UEAxMyRGlnaUNlcnQgU0hB
-# MjU2IFJTQTQwOTYgVGltZXN0YW1wIFJlc3BvbmRlciAyMDI1IDEwggIiMA0GCSqG
-# SIb3DQEBAQUAA4ICDwAwggIKAoICAQDQRqwtEsae0OquYFazK1e6b1H/hnAKAd/K
-# N8wZQjBjMqiZ3xTWcfsLwOvRxUwXcGx8AUjni6bz52fGTfr6PHRNv6T7zsf1Y/E3
-# IU8kgNkeECqVQ+3bzWYesFtkepErvUSbf+EIYLkrLKd6qJnuzK8Vcn0DvbDMemQF
-# oxQ2Dsw4vEjoT1FpS54dNApZfKY61HAldytxNM89PZXUP/5wWWURK+IfxiOg8W9l
-# KMqzdIo7VA1R0V3Zp3DjjANwqAf4lEkTlCDQ0/fKJLKLkzGBTpx6EYevvOi7XOc4
-# zyh1uSqgr6UnbksIcFJqLbkIXIPbcNmA98Oskkkrvt6lPAw/p4oDSRZreiwB7x9y
-# krjS6GS3NR39iTTFS+ENTqW8m6THuOmHHjQNC3zbJ6nJ6SXiLSvw4Smz8U07hqF+
-# 8CTXaETkVWz0dVVZw7knh1WZXOLHgDvundrAtuvz0D3T+dYaNcwafsVCGZKUhQPL
-# 1naFKBy1p6llN3QgshRta6Eq4B40h5avMcpi54wm0i2ePZD5pPIssoszQyF4//3D
-# oK2O65Uck5Wggn8O2klETsJ7u8xEehGifgJYi+6I03UuT1j7FnrqVrOzaQoVJOee
-# StPeldYRNMmSF3voIgMFtNGh86w3ISHNm0IaadCKCkUe2LnwJKa8TIlwCUNVwppw
-# n4D3/Pt5pwIDAQABo4IBlTCCAZEwDAYDVR0TAQH/BAIwADAdBgNVHQ4EFgQU5Dv8
-# 8jHt/f3X85FxYxlQQ89hjOgwHwYDVR0jBBgwFoAU729TSunkBnx6yuKQVvYv1Ens
+# MjU2IFJTQTQwOTYgVGltZXN0YW1wIFJlc3BvbmRlciAyMDI2IDEwggIiMA0GCSqG
+# SIb3DQEBAQUAA4ICDwAwggIKAoICAQC2e6byyf7NSvjUm0xls/04xjD4fAkOkbnG
+# Qi7+Wpx81iYxfzViaxSIctuH3KSl5YEYpMuFgGsA31N2D9ATMbfZdw5uaAhuWevQ
+# KhDdZIB4NnqcfpfpWQXJiQnDdAElETC+bhSEvNLGbA8DtwUpFMQ4yyYQSPqomT92
+# osQAv6hBi47ATZS6JfVWe6XxhF4jJZ3iSAuf2Cros1czRSmWRHqMv9AfGZvp8ygY
+# ElhudpQjtcPpwoOl6QrZJUyV3iINvN4cO05prGV0fkjG426xDr2d3z9lcSIHkdvG
+# PdGUrXdxfVbgOUVcp2/8ISEzwKPW++Wa+E2ujI91EZtukGWDJ/xZ27k3oHKEXBRG
+# fRTqjOU+jE3ba/5++JSE/7oNHnjs5mekExYN96LV/mxUbCKJb8pBNY4r3uD7hEmk
+# /M81XhVgwDA7aMzYC3LZBg9WY5BMmbSay5ecmtJuXaB/0nKWmQmVZeqTVDgsmzHP
+# 5MQuhAJkiWNuC9MmCg9TZHXbJ2/yLVSov9p16UDTLtT0+aa1vN71fHeu1qMLlLNB
+# 3WOB/ADCxr3S/1hxI92Z6jKgEED/btwIvbfuXkNNhg8MtDg43c4tMZae9FvqMOt/
+# 9PvmAxF9TNIsIFB8G6yb36ZJZGUL8N/pL971DyLXcK6HM5PYnH5X+eVtczhCgHCV
+# QCF6XDAlPQIDAQABo4IBlTCCAZEwDAYDVR0TAQH/BAIwADAdBgNVHQ4EFgQUFMlj
+# ijAu1Er7bpTz5uNAfvXszeIwHwYDVR0jBBgwFoAU729TSunkBnx6yuKQVvYv1Ens
 # y04wDgYDVR0PAQH/BAQDAgeAMBYGA1UdJQEB/wQMMAoGCCsGAQUFBwMIMIGVBggr
 # BgEFBQcBAQSBiDCBhTAkBggrBgEFBQcwAYYYaHR0cDovL29jc3AuZGlnaWNlcnQu
 # Y29tMF0GCCsGAQUFBzAChlFodHRwOi8vY2FjZXJ0cy5kaWdpY2VydC5jb20vRGln
@@ -643,47 +679,47 @@ else { # PowerShell v5+: use the Register-ArgumentCompleter cmdlet (PowerShell n
 # cnQwXwYDVR0fBFgwVjBUoFKgUIZOaHR0cDovL2NybDMuZGlnaWNlcnQuY29tL0Rp
 # Z2lDZXJ0VHJ1c3RlZEc0VGltZVN0YW1waW5nUlNBNDA5NlNIQTI1NjIwMjVDQTEu
 # Y3JsMCAGA1UdIAQZMBcwCAYGZ4EMAQQCMAsGCWCGSAGG/WwHATANBgkqhkiG9w0B
-# AQsFAAOCAgEAZSqt8RwnBLmuYEHs0QhEnmNAciH45PYiT9s1i6UKtW+FERp8FgXR
-# GQ/YAavXzWjZhY+hIfP2JkQ38U+wtJPBVBajYfrbIYG+Dui4I4PCvHpQuPqFgqp1
-# PzC/ZRX4pvP/ciZmUnthfAEP1HShTrY+2DE5qjzvZs7JIIgt0GCFD9ktx0LxxtRQ
-# 7vllKluHWiKk6FxRPyUPxAAYH2Vy1lNM4kzekd8oEARzFAWgeW3az2xejEWLNN4e
-# KGxDJ8WDl/FQUSntbjZ80FU3i54tpx5F/0Kr15zW/mJAxZMVBrTE2oi0fcI8VMbt
-# oRAmaaslNXdCG1+lqvP4FbrQ6IwSBXkZagHLhFU9HCrG/syTRLLhAezu/3Lr00Gr
-# JzPQFnCEH1Y58678IgmfORBPC1JKkYaEt2OdDh4GmO0/5cHelAK2/gTlQJINqDr6
-# JfwyYHXSd+V08X1JUPvB4ILfJdmL+66Gp3CSBXG6IwXMZUXBhtCyIaehr0XkBoDI
-# GMUG1dUtwq1qmcwbdUfcSYCn+OwncVUXf53VJUNOaMWMts0VlRYxe5nK+At+DI96
-# HAlXHAL5SlfYxJ7La54i71McVWRP66bW+yERNpbJCjyCYG2j+bdpxo/1Cy4uPcU3
-# AWVPGrbn5PhDBf3Froguzzhk++ami+r3Qrx5bIbY3TVzgiFI7Gq3zWcxggXZMIIF
+# AQsFAAOCAgEAjcU6YR6dUgrfmawJgH59KECxa9Ji8sEi2g10CBDaMiqsaxWyW5cw
+# lT/6ZF5sFznazqVsoC85U9dqLOYqQwst+UQQoNlDHgKRLa3xoc+OReFreFhnTXSG
+# 0Vrd2E2CZqUfm+5a+He1MJ/h+tNLuA+0Zzhn/Fo+FDYAHWZHx4R79ZsfRFYe9UiX
+# pXBDf6DkUo183Y38NYmR/XfDYf7YZ+oR9t3flbDwK+hgGMs0gNNp1w9Z2CyOyI5o
+# r/sSwomAuNQ0hWC9xoU4stD8aWsD7RkcmgVRs6vlIk3zPKQ+ylcheWkMlj+CoVRl
+# FE55pv0ZWCaFt04lwP/rdGHE9qEVQZtyRE42ox7oNgC/r+Y4bSlZ3dw9K2x1xLtu
+# 6PkPKeLBFjzKigwfqm3Hm+k/+lnME8F5kPZTgiy2HLEHklpryqs6QHnPXrRNeIzk
+# AMyylnRN8P0wmirS0WkU+ywpEWFZ4QNg+9xS43tTuW9x0eXh7NDc1P/sV+zWxHXK
+# H8tFt1ncHdVzqrZaYPyYMLSn2TOXajveJW1L3joiQSPsWRGxkbDDW15jERFE4Lvj
+# nGu2O9zD1nLJSMdlYZEikl4w2w+q4IN/R+TIe0H4ngCI1moJCTbevGH4punIxM1U
+# oi0nmX3ZK+XbRT01uowE5ViXWHng0RgsmrX/EdYUo80r3TfMlkD0/YMxggXZMIIF
 # 1QIBATB9MGkxCzAJBgNVBAYTAlVTMRcwFQYDVQQKEw5EaWdpQ2VydCwgSW5jLjFB
 # MD8GA1UEAxM4RGlnaUNlcnQgVHJ1c3RlZCBHNCBDb2RlIFNpZ25pbmcgUlNBNDA5
 # NiBTSEEzODQgMjAyMSBDQTECEATSO/d35R053gjLcC4omBUwDQYJYIZIAWUDBAIB
 # BQCggYQwGAYKKwYBBAGCNwIBDDEKMAigAoAAoQKAADAZBgkqhkiG9w0BCQMxDAYK
 # KwYBBAGCNwIBBDAcBgorBgEEAYI3AgELMQ4wDAYKKwYBBAGCNwIBFTAvBgkqhkiG
-# 9w0BCQQxIgQgCTFUKLle8jNZmikno6DBQ/GUiiywLOzhJjuYucjfmikwDQYJKoZI
-# hvcNAQEBBQAEggGAkLKSn0drWDSqOQxVusAf/5CQwE3PN/qJvkk/O2cI1P0aYsHc
-# JG586WkBRP17ea2rnyOXsk6x83C1sdfRCgQqtLTrjclYwYXIZugiqo90UBNUJUmv
-# fgqGP5kIu4n9TXzh6TbtnzYniRO2zrKOVYatl5vADO7tw3yKtfS7XDMGsnVyb31F
-# hj4VOCVzcpkda08WC7MQLjyW/HmVg7ETEYrweJlui1YmLHtUvhzwVtqmqlHshvSx
-# oulimdhCfzaHc87KwbDpJ1V+wFiEt2a+cywg+v3TcgUxIVk02RVBqms8JajsMMe/
-# eFgS4BLJWJtVqg87aMzsZekNU+NwmsBmSXN/zhikfzWIfP5SOQ2QieQP2VNxSse4
-# PkqzU17QDljd/EO0SCgRIMsaO6jqUP5GpcQzCNMNs21A3C/qBAaw8SIXi61FBdbA
-# PlJuYZJeo7XBb1GTRxAL9XAA6RSp4P5OfPMy8NVSrX7PYwCUSS3TRLiGxsYv2tvs
-# gJ1pJRFP89GtRBwLoYIDJjCCAyIGCSqGSIb3DQEJBjGCAxMwggMPAgEBMH0waTEL
+# 9w0BCQQxIgQgeBWxbbH1LpIMlbRklsc4WxZuWiz896AG9Q5rMg99hyAwDQYJKoZI
+# hvcNAQEBBQAEggGABIR91L3A3KH8G/vSLRIcigQxQSJsKcKYZlDG23QUnR+akob8
+# ZgTWxLZTCkl4xSaaawWwarAqTW8WaFrJl6d70Uh9OgjwA6WO321i1wovr0aXQFcH
+# Dw0OHpvR9dzm+71ypACm1knZOkmJ65qM3vmfN1rKEDYT/ml7PxZhaI0HOpWyEJiF
+# 3RsHCjrwDk4cMD6H2NgdR0ZQKf/lmSor0wioBGVQCSCSs3WXlQF6bEZOBAJ8+ib0
+# 7lsn/qL64hjRD+aZ0QiYMiX+KQmfgIUZSLAIjBFinx/rw6P35ysbZMW00yKY3lWu
+# hPRWbNg82BihP395j7EN/cokfAmxj0I6eVC13zTjbhPg+oE5aaicgNVBFKx7Y8aH
+# JgY6OgXpvC4UeuwkVqtyTfG/2C6UsZGrJTRj1HO9VYHWZDybJI6guUkmYyVBTiPM
+# 8R9DEAnWQYDQUrrE8BQRySQAdG2QuQgHJ8wkJhf+10Gk48HhRxDG7a6RydqMlx24
+# KtNtaIwdbLCLC7YGoYIDJjCCAyIGCSqGSIb3DQEJBjGCAxMwggMPAgEBMH0waTEL
 # MAkGA1UEBhMCVVMxFzAVBgNVBAoTDkRpZ2lDZXJ0LCBJbmMuMUEwPwYDVQQDEzhE
 # aWdpQ2VydCBUcnVzdGVkIEc0IFRpbWVTdGFtcGluZyBSU0E0MDk2IFNIQTI1NiAy
-# MDI1IENBMQIQCoDvGEuN8QWC0cR2p5V0aDANBglghkgBZQMEAgEFAKBpMBgGCSqG
-# SIb3DQEJAzELBgkqhkiG9w0BBwEwHAYJKoZIhvcNAQkFMQ8XDTI1MTEyMTE1MTQz
-# OFowLwYJKoZIhvcNAQkEMSIEIIWQUW5IfCELpx6IrQ+GOw+DfIQvVqDhwZ0bw7Yt
-# vu7iMA0GCSqGSIb3DQEBAQUABIICAKAPe3odcr4ml70OcJ7hUYfsoVQmHnK6CUhM
-# k7ZBubVqMdN+S5FwBvL36xLEtP18QfDaa++2+0umxcOKGeI+IlebPdRCCETJSYV4
-# 1nRJoa5izlQycRF5DQ4vsoMqcfCf+GDiBPP/EuPwoX2Ji3hgJD4LNrgzbSEjjSUg
-# ieVL8glVDu3mlpJmiYuH9uLoLWIay1nnqlbefcwPyC77UkrtDYcbHXViSYcNdVba
-# poJjRPRaNBW5mPhqfcdPyd/NeLbAfwEu9TdAy5FBaVKKhiOqNc9bD5ZYwHNGdL8N
-# RByHS7zPBAxZZSvO2Jy2Ir62AbJUE8n+kW2eC1YPxiNmwNvQhbjWlXGTqtIZQfjX
-# j1oKlfikqsftcVHxusLUBynYsTsphQDk9QwhUPKZNzNI5NNV4X+T+VIfmQ0s05Co
-# oLsbtC/0EQwFfUQTSk/jBr7qAd7ThHy95N8h0IFodwYXHPNxNQ1LPAXuTtFaBpiF
-# LWiF9xsUaM/bGH+di/sQTpJ5/Iiyra/uajpzj/fyrlZOo+ZEIaRagJpm253muSLp
-# ollp3z9hbcXwi2hWLUZlyO/KvAigE918LOT/F/nkpJmFwVpaj+FDENLIkDb1UF2p
-# lVwKWcDb8VeaTaK6HSLmOj6yafNkOcNuq61av6jwLV4cffkRnijjFdzHE9mDm1fR
-# ZWZW87si
+# MDI1IENBMQIQCE/cM09+RU7bww+P+ZIYNTANBglghkgBZQMEAgEFAKBpMBgGCSqG
+# SIb3DQEJAzELBgkqhkiG9w0BBwEwHAYJKoZIhvcNAQkFMQ8XDTI2MTIwNTAwMzQx
+# OFowLwYJKoZIhvcNAQkEMSIEIPc66YHBmXQM7L6ktS0IYfZT3s1fvH1376Ogl3U2
+# YlAgMA0GCSqGSIb3DQEBAQUABIICAKDdpuP8GMa8mcSbf2kLtgD+h783jUxNUIqe
+# 94Hco3K2kEjMNqEwjxldHeUdNMUCbhc6zLyKoMI2NxqsBMG4tXDckL+8g4QlSMHV
+# ihIgJKS5llBu79zhiH27F+uH0htmo5prRJfH89hSFq5sqDg0hvpFkm+xyR9YwtjN
+# 3czwwAbNR7945YR0RAglI2uHamuivFjr7Yv4393b51CyOvFBs5ggIpoi7eGThGYZ
+# 9WlesIA9rR+witMMTA9P5W9noqf3DWw8Eud4BJRY2sDvrqcMEuOI2xEbUlIO7Rt/
+# O6Km7a0CeGLdOXXnlvdpVb5IobU/UtAYiHGgPbcFZnrtj0i9flJB241GRl9OWGOj
+# 1a+FHNdNiTojBLw8H00gAFTmJ9lyK4Nu1/fQAVngzjnJuvKBlmHszYaJN1mO26qY
+# dewIU18SRe8XLYGFVx9VZbY9hEusSSNDbpK00x6nRutiW8oWMmsIo3lf1aBSt90e
+# Qd+40YKucOmKpvOl60sqvf90mLkHt6N9K9+0abg3AQBR+wioB/KPNdBCZFgXcHfk
+# BON4oRwmMj0+ysYpfxE5Dgx5+Q5TiR8tGBqbeevKaHzJ0ZFPihG9nyGhUQmw+p0g
+# DILpiEtFcy2scD91SV+7OCKg6w28/znj1b3hHGzmJxN4lGlF7b8Il8CfHlbb+A6T
+# fo3sVlIc
 # SIG # End signature block
