@@ -21,6 +21,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading;
 using System.Threading.Tasks;
+using Chocolatey.PowerShell.Helpers;
 using FluentAssertions;
 using Moq;
 using static chocolatey.StringResources.EnvironmentVariables;
@@ -517,6 +518,29 @@ namespace Chocolatey.PowerShell.Tests.Helpers
             public void Should_report_an_unknown_size_when_the_download_completes()
             {
                 CommandRuntime.Verify(r => r.WriteVerbose(It.Is<string>(m => m.Contains("(-1 B) completed."))), Times.Once);
+            }
+        }
+
+        public class When_adding_an_extension_from_the_media_type : TinySpec
+        {
+            public override void Context()
+            {
+            }
+
+            public override void Because()
+            {
+            }
+
+            [InlineData("download", "application/zip", "download.zip")]
+            [InlineData("download", "application/x-msdownload", "download.x-msdownload")]
+            [InlineData("setup.exe", "application/zip", "setup.exe")]
+            [InlineData("download", "", "download")]
+            [InlineData("download", null, "download")]
+            [InlineData("download", "application", "download")]
+            [InlineData("download", "application/", "download")]
+            public void Should_only_add_a_subtype_to_a_name_without_an_extension(string fileName, string mediaType, string expected)
+            {
+                WebHelper.AddMediaTypeExtension(fileName, mediaType).Should().Be(expected);
             }
         }
     }

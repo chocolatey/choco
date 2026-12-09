@@ -438,17 +438,36 @@ namespace Chocolatey.PowerShell.Helpers
                 }
 
                 fileName = fileName.Trim(new char[] { '/', '\\', '"', '\'' });
-
-                if (string.IsNullOrEmpty(Path.GetExtension(fileName)))
-                {
-                    fileName = string.Format(
-                        "{0}.{1}",
-                        fileName,
-                        GetMediaType().Split('/')[1]);
-                }
+                fileName = AddMediaTypeExtension(fileName, GetMediaType());
             }
 
             return PSHelper.GetUnresolvedPath(Cmdlet, fileName);
+        }
+
+        /// <summary>
+        /// Adds the subtype of the <paramref name="mediaType"/> as the extension of the <paramref name="fileName"/>,
+        /// if the file name has no extension and the media type has a subtype.
+        /// </summary>
+        /// <param name="fileName">The file name to add the extension to.</param>
+        /// <param name="mediaType">The media type of the response, such as <c>application/zip</c>.</param>
+        /// <returns>The file name with the extension added, or the file name unchanged.</returns>
+        internal static string AddMediaTypeExtension(string fileName, string mediaType)
+        {
+            if (!string.IsNullOrEmpty(Path.GetExtension(fileName)))
+            {
+                return fileName;
+            }
+
+            var mediaTypeParts = (mediaType ?? string.Empty).Split('/');
+            if (mediaTypeParts.Length < 2 || string.IsNullOrEmpty(mediaTypeParts[1]))
+            {
+                return fileName;
+            }
+
+            return string.Format(
+                "{0}.{1}",
+                fileName,
+                mediaTypeParts[1]);
         }
 
         /// <summary>
