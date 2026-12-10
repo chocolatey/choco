@@ -15,6 +15,7 @@
 // limitations under the License.
 
 using System;
+using System.Management.Automation;
 using System.Management.Automation.Runspaces;
 using Chocolatey.PowerShell.Commands;
 using Chocolatey.PowerShell.Helpers;
@@ -31,12 +32,11 @@ namespace Chocolatey.PowerShell.Tests.Commands
         /// <summary>
         /// Runs the cmdlet in a runspace with <see cref="Elevation.IsElevated"/> overridden, so both paths are
         /// tested whether the runner is elevated or not. Machine variables go to the temporary registry keys
-        /// of the base class, and a stand-in for Start-ChocolateyProcessAsAdmin records the statements
-        /// instead of starting a process.
+        /// of the base class.
         /// </summary>
         public abstract class MachineVariableSpecsBase : EnvironmentHelperSpecs.EnvironmentHelperSpecsBase
         {
-            protected string ElevatedStatements;
+            protected RuntimeException Error;
 
             protected abstract bool IsElevated { get; }
 
@@ -46,7 +46,6 @@ namespace Chocolatey.PowerShell.Tests.Commands
             {
                 var sessionState = InitialSessionState.CreateDefault();
                 sessionState.Commands.Add(new SessionStateCmdletEntry("Install-ChocolateyEnvironmentVariable", typeof(InstallChocolateyEnvironmentVariableCommand), null));
-                sessionState.Commands.Add(new SessionStateFunctionEntry("Start-ChocolateyProcessAsAdmin", "param([string] $Statements) $global:ElevatedStatements = $Statements"));
 
                 var originalIsElevated = Elevation.IsElevated;
                 Elevation.IsElevated = () => IsElevated;
@@ -64,9 +63,11 @@ namespace Chocolatey.PowerShell.Tests.Commands
                             .AddParameter("Value", Value)
                             .AddParameter("Scope", EnvironmentVariableTarget.Machine)
                             .Invoke();
-
-                        ElevatedStatements = runspace.SessionStateProxy.GetVariable("ElevatedStatements") as string;
                     }
+                }
+                catch (RuntimeException error)
+                {
+                    Error = error;
                 }
                 finally
                 {
@@ -80,6 +81,12 @@ namespace Chocolatey.PowerShell.Tests.Commands
             protected override bool IsElevated => true;
 
             [Fact]
+            public void Should_not_throw()
+            {
+                Error.Should().BeNull();
+            }
+
+            [Fact]
             public void Should_set_the_machine_variable()
             {
                 MachineEnvironmentKey.GetValue(VariableName, null, RegistryValueOptions.DoNotExpandEnvironmentNames).Should().Be(Value);
@@ -91,9 +98,15 @@ namespace Chocolatey.PowerShell.Tests.Commands
             protected override bool IsElevated => false;
 
             [Fact]
-            public void Should_hand_the_command_to_Start_ChocolateyProcessAsAdmin()
+            public void Should_throw_the_not_elevated_error()
             {
-                ElevatedStatements.Should().Be($"Install-ChocolateyEnvironmentVariable -Name '{VariableName}' -Value '{Value}' -Scope Machine");
+                Error.ErrorRecord.FullyQualifiedErrorId.Should().StartWith("InstallChocolateyEnvironmentVariableCommandError.NotElevated,");
+            }
+
+            [Fact]
+            public void Should_not_set_the_machine_variable()
+            {
+                MachineEnvironmentKey.GetValue(VariableName, null, RegistryValueOptions.DoNotExpandEnvironmentNames).Should().BeNull();
             }
         }
 
