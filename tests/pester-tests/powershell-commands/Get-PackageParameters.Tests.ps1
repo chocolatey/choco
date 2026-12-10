@@ -12,17 +12,6 @@
         foreach ($name in $managedVariables) {
             $originalValues[$name] = [Environment]::GetEnvironmentVariable($name)
         }
-
-        function Get-DebugMessages {
-            param([scriptblock]$Script)
-
-            & {
-                $DebugPreference = 'Continue'
-                & $Script
-            } 5>&1 |
-                Where-Object { $_ -is [System.Management.Automation.DebugRecord] } |
-                ForEach-Object { $_.Message }
-        }
     }
 
     AfterAll {
