@@ -35,12 +35,12 @@ namespace Chocolatey.PowerShell.Helpers
     {
         private const int DefaultRequestTimeoutMilliseconds = 30000;
 
-        // One client (and one cookie container) is shared by every (PowerShell) download in the process.
-        // The client is created again only when the proxy to use changes, and every client uses the same cookie container.
-        private static readonly object _clientLock = new object();
-        private static readonly CookieContainer _cookieContainer = new CookieContainer();
-        private static HttpClient _httpClient;
-        private static string _clientKey;
+        // Each helper (and so each cmdlet call) has its own client and cookie container, so that cookies are never
+        // shared between calls. The client is reused for every request the helper makes, and is created again only
+        // when the proxy to use changes; every client the helper creates uses the same cookie container.
+        private readonly CookieContainer _cookieContainer = new CookieContainer();
+        private HttpClient _httpClient;
+        private string _clientKey;
 
         private bool disposedValue;
         private bool _proxyMessagesAreDebug;
@@ -90,9 +90,9 @@ namespace Chocolatey.PowerShell.Helpers
         protected Uri RequestUri { get; private set; }
 
         /// <summary>
-        /// Gets the cookie container that requests made through the shared client use.
+        /// Gets the cookie container that the requests made by this helper use.
         /// </summary>
-        protected virtual CookieContainer Cookies => _cookieContainer;
+        protected CookieContainer Cookies => _cookieContainer;
 
         /// <summary>
         /// Gets whether the message of a failed download mentions the private CDN. By default it does when the
@@ -242,7 +242,7 @@ namespace Chocolatey.PowerShell.Helpers
         }
 
         /// <summary>
-        /// Gets the client that requests are sent through. The client is shared by every download in the process,
+        /// Gets the client that requests are sent through. The client is used for every request this helper makes,
         /// and is created again only when the proxy to use is not the one it was created for.
         /// Override this to change how requests are sent.
         /// </summary>
@@ -254,24 +254,22 @@ namespace Chocolatey.PowerShell.Helpers
         {
             var key = GetProxyKey(proxy);
 
-            lock (_clientLock)
+            // The proxy can differ between the requests of one helper, such as when a request is sent again to
+            // another address that the system proxy treats differently. Only one client is kept, as this is not
+            // expected to be common.
+            if (_httpClient is null || _clientKey != key)
             {
-                // If the proxy key has changed, it means that someone has done something weird to
-                // change the proxy configuration *during* a Chocolatey run. This handles that
-                // edge case, but given we do not expect this to be a typical use case, we do
-                // not want the overhead of maintaining multiple separate HttpClient instances.
-                if (_httpClient is null || _clientKey != key)
-                {
-                    // Each request applies its own timeout, so the client itself never times out.
-                    _httpClient = new HttpClient(CreateHandler(proxy))
-                    {
-                        Timeout = Timeout.InfiniteTimeSpan
-                    };
-                    _clientKey = key;
-                }
+                _httpClient?.Dispose();
 
-                return _httpClient;
+                // Each request applies its own timeout, so the client itself never times out.
+                _httpClient = new HttpClient(CreateHandler(proxy))
+                {
+                    Timeout = Timeout.InfiniteTimeSpan
+                };
+                _clientKey = key;
             }
+
+            return _httpClient;
         }
 
         /// <summary>
@@ -1047,6 +1045,7 @@ namespace Chocolatey.PowerShell.Helpers
                 {
                     Response?.Dispose();
                     Content?.Clear();
+                    _httpClient?.Dispose();
                 }
 
                 disposedValue = true;

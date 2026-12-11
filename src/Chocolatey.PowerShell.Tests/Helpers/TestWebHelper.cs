@@ -50,11 +50,9 @@ namespace Chocolatey.PowerShell.Tests.Helpers
         public HttpMessageHandler MessageHandler { get; set; }
 
         /// <summary>
-        /// The cookies for this helper only, so that specs do not share state through the process-wide container.
+        /// The cookies that this helper's requests use.
         /// </summary>
-        public CookieContainer CookieJar { get; } = new CookieContainer();
-
-        protected override CookieContainer Cookies => CookieJar;
+        public CookieContainer CookieJar => Cookies;
 
         /// <summary>
         /// The exit code that the helper reported, if it reported one.
@@ -165,7 +163,7 @@ namespace Chocolatey.PowerShell.Tests.Helpers
             return CreateRequestMessage(Options);
         }
 
-        public HttpClient SharedHttpClient(IWebProxy proxy)
+        public HttpClient HttpClientFor(IWebProxy proxy)
         {
             return base.GetHttpClient(proxy);
         }

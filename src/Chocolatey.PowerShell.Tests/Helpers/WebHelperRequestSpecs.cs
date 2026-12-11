@@ -142,7 +142,7 @@ namespace Chocolatey.PowerShell.Tests.Helpers
             }
 
             [Fact]
-            public void Should_use_the_shared_cookie_container()
+            public void Should_use_the_cookie_container_of_the_helper()
             {
                 Handler.UseCookies.Should().BeTrue();
                 Handler.CookieContainer.Should().BeSameAs(Helper.CookieJar);
