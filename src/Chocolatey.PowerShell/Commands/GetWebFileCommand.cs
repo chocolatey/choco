@@ -37,6 +37,7 @@ namespace Chocolatey.PowerShell.Commands
         public string UserAgent { get; set; } = WebRequestOptions.DefaultUserAgent;
 
         [Parameter()]
+        [Obsolete("The -PassThru parameter will be removed in v3 of Chocolatey CLI and should not be used.")]
         public SwitchParameter Passthru { get; set; }
 
         [Parameter()]
