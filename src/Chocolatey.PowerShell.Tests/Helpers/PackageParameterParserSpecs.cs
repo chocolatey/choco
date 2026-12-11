@@ -137,7 +137,7 @@ namespace Chocolatey.PowerShell.Tests.Helpers
             [InlineData("/A:0", "0")]
             [InlineData("/A:false", "false")]
             [InlineData("/A:1/B:2", "1/B:2")]
-            [InlineData("/A:Server=x;Db=y", "Server=x;Db=y")]
+            [InlineData("/A:Server=x:1433;Db=y", "Server=x:1433;Db=y")]
             [InlineData("/A:one two", "one two")]
             [InlineData("/A:'x y'", "x y")]
             [InlineData("/A:it's fine", "it's fine")]

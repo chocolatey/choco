@@ -106,13 +106,10 @@
             $result[0]['NoStartup'] | Should -BeTrue
         }
 
-        It 'Gives a value as a string, without the quotes round it' {
+        It 'Splits on a : or = for string values, removing any quotes around the value' {
+            $result[0]['Count'] | Should -BeExactly '3'
             $result[0]['InstallDir'] | Should -BeExactly 'c:\program files\xyz'
             $result[0]['Label'] | Should -BeExactly 'two words'
-        }
-
-        It 'Splits a name from its value at a colon or an equals sign' {
-            $result[0]['Count'] | Should -BeExactly '3'
         }
 
         It 'Makes the parameters available as properties' {
@@ -131,8 +128,8 @@
     }
 
     Context 'Parsing values' {
-        It 'Keeps a value that has a colon and equals signs in it' {
-            (Get-PackageParameters -Parameters '/Conn:Server=x;Db=y /Next')['Conn'] | Should -BeExactly 'Server=x;Db=y'
+        It 'Keeps colons and equals signs that come after the separator in the value' {
+            (Get-PackageParameters -Parameters '/Conn:Server=x:1433;Db=y /Next')['Conn'] | Should -BeExactly 'Server=x:1433;Db=y'
         }
 
         It 'Keeps a value with spaces that is not quoted, up to the next parameter' {
