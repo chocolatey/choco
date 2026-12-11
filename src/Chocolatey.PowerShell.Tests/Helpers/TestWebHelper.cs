@@ -25,6 +25,10 @@ using Chocolatey.PowerShell.Helpers;
 
 namespace Chocolatey.PowerShell.Tests.Helpers
 {
+    /// <summary>
+    /// We inherit the WebHelper class here so that we can stub the virtual methods as needed for the purposes
+    /// of testing the primary logic of the class.
+    /// </summary>
     public class TestWebHelper : WebHelper
     {
         private HttpClient _testClient;
