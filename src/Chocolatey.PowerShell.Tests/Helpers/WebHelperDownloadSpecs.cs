@@ -202,7 +202,11 @@ namespace Chocolatey.PowerShell.Tests.Helpers
             }
         }
 
-        public abstract class SharedClientSpecsBase : WebHelperSpecsBase
+        /// <summary>
+        /// Gets a client for <see cref="FirstProxy"/> from the helper, then a client for <see cref="SecondProxy"/>
+        /// from the same helper, or from <see cref="Other"/> when <see cref="SecondRequestIsFromAnotherCall"/>.
+        /// </summary>
+        public abstract class ClientSpecsBase : WebHelperSpecsBase
         {
             protected TestWebHelper Other;
             protected HttpClient First;
@@ -214,12 +218,17 @@ namespace Chocolatey.PowerShell.Tests.Helpers
 
             protected abstract IWebProxy SecondProxy { get; }
 
+            protected virtual bool SecondRequestIsFromAnotherCall
+            {
+                get { return false; }
+            }
+
             public override void Because()
             {
                 Other = new TestWebHelper(Cmdlet, Options);
 
-                First = Helper.SharedHttpClient(FirstProxy);
-                Second = Other.SharedHttpClient(SecondProxy);
+                First = Helper.HttpClientFor(FirstProxy);
+                Second = (SecondRequestIsFromAnotherCall ? Other : Helper).HttpClientFor(SecondProxy);
             }
 
             public override void AfterObservations()
@@ -229,7 +238,7 @@ namespace Chocolatey.PowerShell.Tests.Helpers
             }
         }
 
-        public class When_two_downloads_use_the_same_proxy_configuration : SharedClientSpecsBase
+        public class When_one_call_makes_requests_with_the_same_proxy_configuration : ClientSpecsBase
         {
             protected override IWebProxy FirstProxy
             {
@@ -242,7 +251,7 @@ namespace Chocolatey.PowerShell.Tests.Helpers
             }
 
             [Fact]
-            public void Should_share_one_client()
+            public void Should_use_one_client()
             {
                 First.Should().BeSameAs(Second);
             }
@@ -254,7 +263,52 @@ namespace Chocolatey.PowerShell.Tests.Helpers
             }
         }
 
-        public class When_the_proxy_configuration_changes_between_downloads : SharedClientSpecsBase
+        public class When_two_calls_use_the_same_proxy_configuration : ClientSpecsBase
+        {
+            private readonly Uri _site = new Uri("https://example.com/");
+
+            protected override IWebProxy FirstProxy
+            {
+                get { return new WebProxy("http://proxy.example.com:8080"); }
+            }
+
+            protected override IWebProxy SecondProxy
+            {
+                get { return new WebProxy("http://proxy.example.com:8080"); }
+            }
+
+            protected override bool SecondRequestIsFromAnotherCall
+            {
+                get { return true; }
+            }
+
+            public override void Because()
+            {
+                base.Because();
+
+                Helper.CookieJar.SetCookies(_site, "session=abc123");
+            }
+
+            [Fact]
+            public void Should_use_a_different_client()
+            {
+                First.Should().NotBeSameAs(Second);
+            }
+
+            [Fact]
+            public void Should_use_a_different_cookie_container()
+            {
+                Other.CookieJar.Should().NotBeSameAs(Helper.CookieJar);
+            }
+
+            [Fact]
+            public void Should_not_have_the_cookies_of_the_other_call()
+            {
+                Other.CookieJar.GetCookies(_site).Count.Should().Be(0);
+            }
+        }
+
+        public class When_the_proxy_configuration_changes_between_requests : ClientSpecsBase
         {
             protected override IWebProxy FirstProxy
             {
@@ -273,7 +327,7 @@ namespace Chocolatey.PowerShell.Tests.Helpers
             }
         }
 
-        public class When_one_download_uses_the_default_proxy_and_the_next_uses_a_proxy : SharedClientSpecsBase
+        public class When_one_request_uses_the_default_proxy_and_the_next_uses_a_proxy : ClientSpecsBase
         {
             protected override IWebProxy FirstProxy
             {
