@@ -100,6 +100,7 @@ namespace Chocolatey.PowerShell.Helpers
         /// </summary>
         protected virtual bool ShowDownloadCacheHint => EnvironmentHelper.GetVariable(Package.DownloadCacheAvailable) == "true";
 
+        private const int DefaultBufferSize = 1024 * 1024; // 1 MiB
         /// <summary>
         /// Gets the number of bytes to read from the download stream at a time.
         /// Override this to change how much is read and written in each step of a download.
@@ -107,7 +108,7 @@ namespace Chocolatey.PowerShell.Helpers
         /// <returns>The size of the buffer, which must be greater than zero.</returns>
         protected virtual int GetBufferSize()
         {
-            return 1048576;
+            return DefaultBufferSize;
         }
 
         /// <summary>
@@ -145,7 +146,6 @@ namespace Chocolatey.PowerShell.Helpers
             var systemProxy = GetSystemProxy();
             if (systemProxy?.IsBypassed(requestUri) == false)
             {
-                //var proxyAddress = webClient.Proxy.GetProxy(uri).Authority;
                 var proxyAddress = systemProxy.GetProxy(requestUri).Authority;
                 var credentials = CredentialCache.DefaultCredentials;
                 if (credentials is null)
@@ -427,15 +427,14 @@ namespace Chocolatey.PowerShell.Helpers
 
             if (string.IsNullOrEmpty(fileName))
             {
-                fileName = ResponseUri.Segments[ResponseUri.Segments.Length - 1];
-
+                fileName = ResponseUri.Segments[ResponseUri.Segments.Length - 1]
+                    .Trim(new char[] { '/', '\\', '"', '\'' });
+                
                 if (string.IsNullOrEmpty(fileName))
                 {
                     PSHelper.WriteHost(Cmdlet, "Please enter a filename: ");
-                    fileName = Cmdlet.Host.UI.ReadLine();
+                    fileName = Cmdlet.Host.UI.ReadLine().Trim(new char[] { '/', '\\', '"', '\'' });
                 }
-
-                fileName = fileName.Trim(new char[] { '/', '\\', '"', '\'' });
                 fileName = AddMediaTypeExtension(fileName, GetMediaType());
             }
 
