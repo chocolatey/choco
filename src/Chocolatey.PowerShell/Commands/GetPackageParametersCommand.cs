@@ -25,6 +25,10 @@ namespace Chocolatey.PowerShell.Commands
     [OutputType(typeof(Hashtable))]
     public class GetPackageParametersCommand : ChocolateyCmdlet
     {
+        // Do not log package parameters blindly; they may contain sensitive parameters.
+        // Logging is handled explicitly by the parser class instead, which will make that determination.
+        protected override bool Logging => false;
+
         [Parameter(Mandatory = false, Position = 0)]
         [Alias("params")]
         public string Parameters { get; set; }
