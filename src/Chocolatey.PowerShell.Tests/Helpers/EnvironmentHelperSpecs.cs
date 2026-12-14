@@ -15,6 +15,7 @@
 // limitations under the License.
 
 using System;
+using System.Collections.Generic;
 using System.Management.Automation;
 using Chocolatey.PowerShell.Helpers;
 using FluentAssertions;
@@ -100,6 +101,19 @@ namespace Chocolatey.PowerShell.Tests.Helpers
             {
                 CommandRuntime.Setup(r => r.ShouldProcess(target, action)).Returns(true);
             }
+
+            protected static Dictionary<(EnvironmentVariableTarget Scope, bool IsElevated), EnvironmentVariableTarget> ResolveEveryVariableScope()
+            {
+                var resolved = new Dictionary<(EnvironmentVariableTarget Scope, bool IsElevated), EnvironmentVariableTarget>();
+
+                foreach (EnvironmentVariableTarget scope in Enum.GetValues(typeof(EnvironmentVariableTarget)))
+                {
+                    resolved[(scope, true)] = EnvironmentHelper.ResolveVariableScope(scope, true);
+                    resolved[(scope, false)] = EnvironmentHelper.ResolveVariableScope(scope, false);
+                }
+
+                return resolved;
+            }
         }
 
         public class When_the_environment_keys_exist : EnvironmentHelperSpecsBase
@@ -179,6 +193,64 @@ namespace Chocolatey.PowerShell.Tests.Helpers
             {
                 // Characterization: callers are expected to check EnvironmentKeyExists first.
                 _setError.Should().BeOfType<NullReferenceException>();
+            }
+        }
+
+        public class When_resolving_the_variable_scope_and_the_user_key_exists : EnvironmentHelperSpecsBase
+        {
+            private Dictionary<(EnvironmentVariableTarget Scope, bool IsElevated), EnvironmentVariableTarget> _resolved;
+
+            public override void Because()
+            {
+                _resolved = ResolveEveryVariableScope();
+            }
+
+            [InlineData(EnvironmentVariableTarget.Process, false)]
+            [InlineData(EnvironmentVariableTarget.Process, true)]
+            [InlineData(EnvironmentVariableTarget.User, false)]
+            [InlineData(EnvironmentVariableTarget.User, true)]
+            [InlineData(EnvironmentVariableTarget.Machine, false)]
+            [InlineData(EnvironmentVariableTarget.Machine, true)]
+            public void Should_keep_the_requested_scope(EnvironmentVariableTarget scope, bool isElevated)
+            {
+                _resolved[(scope, isElevated)].Should().Be(scope);
+            }
+        }
+
+        public class When_resolving_the_variable_scope_and_the_user_key_is_missing : EnvironmentHelperSpecsBase
+        {
+            private Dictionary<(EnvironmentVariableTarget Scope, bool IsElevated), EnvironmentVariableTarget> _resolved;
+
+            public override void Context()
+            {
+                base.Context();
+                DeleteUserEnvironmentKey();
+            }
+
+            public override void Because()
+            {
+                _resolved = ResolveEveryVariableScope();
+            }
+
+            [Fact]
+            public void Should_use_machine_scope_for_a_user_variable_when_elevated()
+            {
+                _resolved[(EnvironmentVariableTarget.User, true)].Should().Be(EnvironmentVariableTarget.Machine);
+            }
+
+            [Fact]
+            public void Should_keep_user_scope_when_not_elevated()
+            {
+                _resolved[(EnvironmentVariableTarget.User, false)].Should().Be(EnvironmentVariableTarget.User);
+            }
+
+            [InlineData(EnvironmentVariableTarget.Process, false)]
+            [InlineData(EnvironmentVariableTarget.Process, true)]
+            [InlineData(EnvironmentVariableTarget.Machine, false)]
+            [InlineData(EnvironmentVariableTarget.Machine, true)]
+            public void Should_keep_the_other_scopes(EnvironmentVariableTarget scope, bool isElevated)
+            {
+                _resolved[(scope, isElevated)].Should().Be(scope);
             }
         }
 

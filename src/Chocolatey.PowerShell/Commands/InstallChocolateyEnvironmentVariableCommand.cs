@@ -39,30 +39,28 @@ namespace Chocolatey.PowerShell.Commands
 
         protected override void End()
         {
-            // Fall back from User to Machine scope when there is no User environment key to write to.
-            if (Scope == EnvironmentVariableTarget.User
-                && ProcessInformation.IsElevated()
-                && !EnvironmentHelper.EnvironmentKeyExists(Scope))
+            var targetScope = EnvironmentHelper.ResolveVariableScope(Scope, ProcessInformation.IsElevated());
+
+            if (targetScope != Scope)
             {
-                WriteDebug($"The User environment registry key does not exist, setting {Name} at Machine scope instead.");
-                Scope = EnvironmentVariableTarget.Machine;
+                WriteDebug($"Setting '{Name}' variable to scope '{Scope}' redirected to '{targetScope}'.");
             }
 
             void setVariable()
             {
-                EnvironmentHelper.SetVariable(this, Name, Scope, Value);
+                EnvironmentHelper.SetVariable(this, Name, targetScope, Value);
             }
 
-            if (Scope == EnvironmentVariableTarget.Machine)
+            if (targetScope == EnvironmentVariableTarget.Machine)
             {
-                Elevation.RunElevated(this, setVariable, $"Install-ChocolateyEnvironmentVariable -Name '{Name}' -Value '{Value}' -Scope {Scope}");
+                Elevation.RunElevated(this, setVariable, $"Install-ChocolateyEnvironmentVariable -Name '{Name}' -Value '{Value}' -Scope {targetScope}");
             }
             else
             {
                 setVariable();
             }
 
-            if (Scope != EnvironmentVariableTarget.Process)
+            if (targetScope != EnvironmentVariableTarget.Process)
             {
                 EnvironmentHelper.SetVariable(this, Name, EnvironmentVariableTarget.Process, Value);
             }

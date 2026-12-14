@@ -130,6 +130,25 @@ namespace Chocolatey.PowerShell.Helpers
             }
         }
 
+        /// <summary>
+        /// Gets the scope an environment variable should be modified in.
+        /// A <see cref="EnvironmentVariableTarget.User"/> uses <see cref="EnvironmentVariableTarget.Machine"/> when
+        /// the process is elevated and the User environment registry key does not exist.
+        /// </summary>
+        /// <param name="scope">The scope that was requested.</param>
+        /// <param name="isElevated">Whether the current process is elevated.</param>
+        /// <returns>The scope to write the environment variable to.</returns>
+        public static EnvironmentVariableTarget ResolveVariableScope(EnvironmentVariableTarget scope, bool isElevated)
+        {
+            if (scope == EnvironmentVariableTarget.User
+                && isElevated
+                && !EnvironmentKeyExists(scope))
+            {
+                return EnvironmentVariableTarget.Machine;
+            }
+
+            return scope;
+        }
 
         /// <summary>
         /// Gets the list of environment variables in the specified <paramref name="scope"/>.

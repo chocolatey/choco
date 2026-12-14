@@ -35,32 +35,28 @@ namespace Chocolatey.PowerShell.Commands
 
         protected override void End()
         {
-            var scope = Scope;
+            var targetScope = EnvironmentHelper.ResolveVariableScope(Scope, ProcessInformation.IsElevated());
 
-            // Fall back to Machine scope when there is no User environment key to remove from.
-            if (scope == EnvironmentVariableTarget.User
-                && ProcessInformation.IsElevated()
-                && !EnvironmentHelper.EnvironmentKeyExists(scope))
+            if (targetScope != Scope)
             {
-                WriteDebug($"The User environment registry key does not exist, removing {Name} at Machine scope instead.");
-                scope = EnvironmentVariableTarget.Machine;
+                WriteDebug($"Removing '{Name}' variable from scope '{Scope}' redirected to '{targetScope}'.");
             }
 
             void removeVariable()
             {
-                EnvironmentHelper.SetVariable(this, Name, scope, value: null);
+                EnvironmentHelper.SetVariable(this, Name, targetScope, value: null);
             }
 
-            if (scope == EnvironmentVariableTarget.Machine)
+            if (targetScope == EnvironmentVariableTarget.Machine)
             {
-                Elevation.RunElevated(this, removeVariable, $"Uninstall-ChocolateyEnvironmentVariable -Name '{Name}' -Scope {scope}");
+                Elevation.RunElevated(this, removeVariable, $"Uninstall-ChocolateyEnvironmentVariable -Name '{Name}' -Scope {targetScope}");
             }
             else
             {
                 removeVariable();
             }
 
-            if (scope != EnvironmentVariableTarget.Process)
+            if (targetScope != EnvironmentVariableTarget.Process)
             {
                 EnvironmentHelper.SetVariable(this, Name, EnvironmentVariableTarget.Process, value: null);
             }
