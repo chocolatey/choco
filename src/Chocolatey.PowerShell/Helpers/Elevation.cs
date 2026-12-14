@@ -24,6 +24,9 @@ namespace Chocolatey.PowerShell.Helpers
     /// </summary>
     public static class Elevation
     {
+        // Settable for testing purposes only, so specs can take the fallback path on an elevated runner.
+        internal static Func<bool> IsElevated { get; set; } = ProcessInformation.IsElevated;
+
         /// <summary>
         /// Ensures a command is run in an elevated context.
         /// </summary>
@@ -34,7 +37,7 @@ namespace Chocolatey.PowerShell.Helpers
         /// <returns>The return value of the <paramref name="action"/> or the <paramref name="fallbackCommand"/> when executed.</returns>
         public static object RunElevated<T>(PSCmdlet cmdlet, Func<T> action, string fallbackCommand)
         {
-            if (ProcessInformation.IsElevated())
+            if (IsElevated())
             {
                 return action();
             }
