@@ -35,11 +35,16 @@ namespace Chocolatey.PowerShell.Commands
         {
             try
             {
-                ShimHelper.Remove(this, Name, Path);
+                // A shim can't be removed while it runs. A warning lets the uninstall carry on, as it did with the
+                // PowerShell version, even when the package script sets $ErrorActionPreference to 'Stop'.
+                ShimHelper.Remove(this, Name, Path, (error, file) =>
+                {
+                    WriteWarning($"Cannot remove {file}: {error.Message}");
+                });
             }
-            catch (Exception error) when (!(error is PipelineStoppedException))
+            catch (Exception error) when (!(error is PipelineStoppedException || error is ActionPreferenceStopException))
             {
-                WriteError(new ErrorRecord(
+                ThrowTerminatingError(new ErrorRecord(
                     error,
                     $"{ErrorId}.CouldNotRemoveChocolateyShim",
                     ErrorCategory.InvalidOperation,
