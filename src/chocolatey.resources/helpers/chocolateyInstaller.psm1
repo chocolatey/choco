@@ -144,11 +144,11 @@ Set-Alias -Name 'Get-PackageParametersBuiltIn' -Value 'Chocolatey.PowerShell\Get
 
 # These aliases will take precedence over extension-provided ones as they are applied after importing extensions.
 Set-Alias -Name 'Get-CheckSumValid' -Value 'Assert-ValidChecksum'
-Set-Alias -Name 'Generate-BinFile' -Value 'New-Shim'
-Set-Alias -Name 'Add-BinFile' -Value 'New-Shim'
-Set-Alias -Name 'Install-BinFile' -Value 'New-Shim'
-Set-Alias -Name 'Remove-BinFile' -Value 'Remove-Shim'
-Set-Alias -Name 'Uninstall-BinFile' -Value 'Remove-Shim'
+Set-Alias -Name 'Generate-BinFile' -Value 'New-ChocolateyShim'
+Set-Alias -Name 'Add-BinFile' -Value 'New-ChocolateyShim'
+Set-Alias -Name 'Install-BinFile' -Value 'New-ChocolateyShim'
+Set-Alias -Name 'Remove-BinFile' -Value 'Remove-ChocolateyShim'
+Set-Alias -Name 'Uninstall-BinFile' -Value 'Remove-ChocolateyShim'
 
 # Exercise caution and test _thoroughly_ with AND without the licensed extension installed
 # when making any changes here. And make sure to update this comment if needed when any

@@ -21,28 +21,35 @@ using Chocolatey.PowerShell.Shared;
 
 namespace Chocolatey.PowerShell.Commands
 {
-    [Cmdlet(VerbsCommon.Remove, "Shim", SupportsShouldProcess = true, ConfirmImpact = ConfirmImpact.Medium)]
+    [Cmdlet(VerbsCommon.New, "ChocolateyShim", SupportsShouldProcess = true, ConfirmImpact = ConfirmImpact.Medium)]
     [OutputType(typeof(void))]
-    public class RemoveShimCommand : ChocolateyCmdlet
+    public class NewChocolateyShimCommand : ChocolateyCmdlet
     {
         [Parameter(Mandatory = true, Position = 0)]
         public string Name { get; set; }
 
-        [Parameter(Position = 1)]
-        public string Path { get; set; } = string.Empty;
+        [Parameter(Mandatory = true, Position = 1)]
+        public string Path { get; set; }
+
+        [Parameter]
+        [Alias("IsGui")]
+        public SwitchParameter UseStart { get; set; }
+
+        [Parameter]
+        public string Command { get; set; } = string.Empty;
 
         protected override void End()
         {
             try
             {
-                ShimHelper.Remove(this, Name, Path);
+                ShimHelper.Create(this, Name, Path, UseStart, Command);
             }
             catch (Exception error) when (!(error is PipelineStoppedException))
             {
                 WriteError(new ErrorRecord(
                     error,
-                    $"{ErrorId}.CouldNotRemoveShim",
-                    ErrorCategory.InvalidOperation,
+                    $"{ErrorId}.ChocolateyShimCreateError",
+                    ErrorCategory.WriteError,
                     Path));
             }
         }

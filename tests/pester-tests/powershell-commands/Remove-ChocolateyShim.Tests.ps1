@@ -1,4 +1,4 @@
-﻿Describe 'Remove-Shim helper function tests' -Tags RemoveShim, Cmdlets {
+﻿Describe 'Remove-ChocolateyShim helper function tests' -Tags RemoveChocolateyShim, Cmdlets {
     BeforeAll {
         Initialize-ChocolateyTestInstall
 
@@ -25,7 +25,7 @@
         }
 
         It 'Asks to remove each file' {
-            $Command = [scriptblock]::Create("Remove-Shim -Name '$Name' -WhatIf")
+            $Command = [scriptblock]::Create("Remove-ChocolateyShim -Name '$Name' -WhatIf")
 
             $results = Get-WhatIfResult -Preamble $Preamble -Command $Command
             $results.WhatIf | Should -HaveCount 3 -Because $results.Output
@@ -45,7 +45,7 @@
             $files = @("$Name.bat", $Name, "$Name.exe") | ForEach-Object { Join-Path $binLocation $_ }
             $files | ForEach-Object { Set-Content -Path $_ -Value 'test' }
 
-            Remove-Shim -Name $Name
+            Remove-ChocolateyShim -Name $Name
         }
 
         It 'Removes the <Kind>' -ForEach @(
@@ -59,20 +59,20 @@
 
     Context 'Removing a shim that does not exist' {
         It 'Does not fail' {
-            { Remove-Shim -Name 'shim-missing' -Path 'C:\Other\Missing.exe' } | Should -Not -Throw
+            { Remove-ChocolateyShim -Name 'shim-missing' -Path 'C:\Other\Missing.exe' } | Should -Not -Throw
         }
     }
 
     Context 'Deprecated aliases' {
         It 'Can be called as <_>' -ForEach @('Remove-BinFile', 'Uninstall-BinFile') {
-            (Get-Alias -Name $_).ResolvedCommandName | Should -Be 'Remove-Shim'
+            (Get-Alias -Name $_).ResolvedCommandName | Should -Be 'Remove-ChocolateyShim'
         }
 
         It 'Warns that <_> is deprecated' -ForEach @('Remove-BinFile', 'Uninstall-BinFile') {
             & $_ -Name 'shim-alias' -WarningVariable warnings -WarningAction SilentlyContinue
 
             $warnings | Should -HaveCount 1
-            $warnings[0].Message | Should -BeExactly "The '$_' alias is deprecated and will be removed in a future version. Use 'Remove-Shim' to ensure compatibility with future versions of Chocolatey."
+            $warnings[0].Message | Should -BeExactly "The '$_' alias is deprecated and will be removed in a future version. Use 'Remove-ChocolateyShim' to ensure compatibility with future versions of Chocolatey."
         }
     }
 }
