@@ -222,3 +222,8 @@ The end-to-end tests use Pester as the test framework. Since these tests have th
 ## Credits
 
 Chocolatey is brought to you by quite a few people and frameworks. See [CREDITS](https://github.com/chocolatey/choco/blob/master/docs/legal/CREDITS.md) (just LEGAL/Credits.md in the zip folder).
+
+## See also
+
+[PowerShell Pro Obfuscator](https://www.pelock.com/products/powershell-pro-obfuscator) ([VS Code extension](https://github.com/PELock/PowerShell-Pro-Obfuscator-VSCode-Extension)) — package maintainers protecting installer scripts.
+
