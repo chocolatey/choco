@@ -69,7 +69,9 @@
         }
 
         It 'Warns that <_> is deprecated' -ForEach @('Remove-BinFile', 'Uninstall-BinFile') {
-            & $_ -Name 'shim-alias' -WarningVariable warnings -WarningAction SilentlyContinue
+            # Calling the alias as "& $_" makes the invocation name "&", which hides the alias, so call it by name.
+            $Command = [scriptblock]::Create("$_ -Name 'shim-alias'")
+            $warnings = @(& $Command 3>&1 | Where-Object { $_ -is [System.Management.Automation.WarningRecord] })
 
             $warnings | Should -HaveCount 1
             $warnings[0].Message | Should -BeExactly "The '$_' alias is deprecated and will be removed in a future version. Use 'Remove-ChocolateyShim' to ensure compatibility with future versions of Chocolatey."
