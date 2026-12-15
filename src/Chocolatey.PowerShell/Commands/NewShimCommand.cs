@@ -14,6 +14,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+using System;
 using System.Management.Automation;
 using Chocolatey.PowerShell.Helpers;
 using Chocolatey.PowerShell.Shared;
@@ -39,7 +40,18 @@ namespace Chocolatey.PowerShell.Commands
 
         protected override void End()
         {
-            ShimHelper.Create(this, Name, Path, UseStart, Command);
+            try
+            {
+                ShimHelper.Create(this, Name, Path, UseStart, Command);
+            }
+            catch (Exception error) when (!(error is PipelineStoppedException))
+            {
+                WriteError(new ErrorRecord(
+                    error,
+                    $"{ErrorId}.ShimCreateError",
+                    ErrorCategory.WriteError,
+                    Path));
+            }
         }
     }
 }
