@@ -14,7 +14,11 @@
     }
 
     AfterAll {
-        Remove-Item -Path (Join-Path $testLocation 'lib\shim-tests') -Recurse -Force -ErrorAction Ignore
+        $packageFolder = Join-Path $testLocation 'lib\shim-tests'
+        if (Test-Path $packageFolder) {
+            Remove-Item -Path $packageFolder -Recurse -Force
+        }
+
         Remove-Module "chocolateyInstaller" -Force
     }
 
@@ -83,6 +87,41 @@
 
         It 'Creates the shim' {
             Join-Path $binLocation "$Name.exe" | Should -Exist
+        }
+    }
+
+    Context 'Replacing a batch redirect file that is locked' {
+        BeforeAll {
+            $Name = 'shim-locked'
+            $batchFile = Join-Path $binLocation "$Name.bat"
+            Set-Content -Path $batchFile -Value 'old batch'
+            $lockedFile = [System.IO.File]::Open($batchFile, 'Open', 'Read', 'None')
+        }
+
+        AfterAll {
+            $lockedFile.Dispose()
+            Remove-ChocolateyShim -Name $Name
+        }
+
+        It 'Stops a script that sets $ErrorActionPreference to Stop' {
+            { $ErrorActionPreference = 'Stop'; New-ChocolateyShim -Name $Name -Path $target } | Should -Throw -ExpectedMessage '*cannot access the file*'
+        }
+
+        It 'Writes an error for the batch file' {
+            $ErrorActionPreference = 'Continue'
+            $Output = @(New-ChocolateyShim -Name $Name -Path $target 2>&1)
+
+            $Output | Should -HaveCount 1
+            $Output[0] | Should -BeOfType ([System.Management.Automation.ErrorRecord])
+            $Output[0].TargetObject | Should -Be $batchFile
+        }
+
+        It 'Still creates the shim when the error does not stop the script' {
+            Join-Path $binLocation "$Name.exe" | Should -Exist
+        }
+
+        It 'Stops when it is called with -ErrorAction Stop' {
+            { New-ChocolateyShim -Name $Name -Path $target -ErrorAction Stop } | Should -Throw -ExpectedMessage '*cannot access the file*'
         }
     }
 

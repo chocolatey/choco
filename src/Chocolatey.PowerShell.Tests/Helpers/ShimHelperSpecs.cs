@@ -16,6 +16,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.IO;
 using System.Management.Automation;
 using System.Text;
@@ -30,7 +31,8 @@ namespace Chocolatey.PowerShell.Tests.Helpers
         /// <summary>
         /// Gives <see cref="ShimHelper"/> a temporary install folder with a bin folder and a placeholder
         /// shimgen, a fake that stands in for running shimgen, and a cmdlet whose ShouldProcess calls answer
-        /// <see cref="ShouldProcess"/>.
+        /// <see cref="ShouldProcess"/>. Files that can't be removed are recorded in <see cref="RemoveErrors"/>,
+        /// and <see cref="Lock"/> keeps a file open so that it can't be removed.
         /// </summary>
         public abstract class ShimHelperSpecsBase : TinySpec
         {
@@ -43,9 +45,12 @@ namespace Chocolatey.PowerShell.Tests.Helpers
             protected bool ShouldProcess = true;
             protected int ShimGenExitCode;
             protected bool ShimGenCreatesShim = true;
+            protected bool ShimGenCannotStart;
             protected IList<string> ShimGenOutput = new List<string>();
             protected string ShimGenCalledWith;
             protected string ShimGenArguments;
+            protected FileStream LockedFile;
+            protected List<(Exception Error, string File)> RemoveErrors = new List<(Exception Error, string File)>();
 
             protected string Name = "tool";
             protected string BatchFile => Path.Combine(BinFolder, $"{Name}.bat");
@@ -71,17 +76,28 @@ namespace Chocolatey.PowerShell.Tests.Helpers
 
             public override void AfterObservations()
             {
+                LockedFile?.Dispose();
                 Directory.Delete(Root, recursive: true);
+            }
+
+            protected void Lock(string file)
+            {
+                LockedFile = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None);
             }
 
             protected void Create(string path, bool useStart = false, string command = "", bool debug = false)
             {
-                ShimHelper.Create(Cmdlet, Name, path, useStart, command, GetEnvironment(debug));
+                ShimHelper.Create(Cmdlet, Name, path, useStart, command, RecordRemoveError, GetEnvironment(debug));
             }
 
             protected void Remove(string path)
             {
-                ShimHelper.Remove(Cmdlet, Name, path, Root);
+                ShimHelper.Remove(Cmdlet, Name, path, RecordRemoveError, Root);
+            }
+
+            private void RecordRemoveError(Exception error, string file)
+            {
+                RemoveErrors.Add((error, file));
             }
 
             private ShimGenConfig GetEnvironment(bool debug)
@@ -110,6 +126,12 @@ namespace Chocolatey.PowerShell.Tests.Helpers
             {
                 ShimGenCalledWith = shimGenPath;
                 ShimGenArguments = arguments;
+
+                if (ShimGenCannotStart)
+                {
+                    // 193 is ERROR_BAD_EXE_FORMAT, which Process.Start throws for a file that isn't a valid executable.
+                    throw new Win32Exception(193);
+                }
 
                 if (ShimGenCreatesShim)
                 {
@@ -231,6 +253,12 @@ namespace Chocolatey.PowerShell.Tests.Helpers
             {
                 File.Exists(BatchFile).Should().BeFalse();
                 File.Exists(BashFile).Should().BeFalse();
+            }
+
+            [Fact]
+            public void Should_not_report_the_read_only_bash_file()
+            {
+                RemoveErrors.Should().BeEmpty();
             }
 
             [Fact]
@@ -466,6 +494,79 @@ namespace Chocolatey.PowerShell.Tests.Helpers
             }
         }
 
+        public class When_an_existing_batch_file_cannot_be_removed : ShimHelperSpecsBase
+        {
+            public override void Context()
+            {
+                base.Context();
+                File.WriteAllText(BatchFile, "old batch");
+                File.WriteAllText(BashFile, "old bash");
+                Lock(BatchFile);
+            }
+
+            public override void Because()
+            {
+                Create(Path.Combine(Root, @"lib\tool.exe"));
+            }
+
+            [Fact]
+            public void Should_report_the_batch_file()
+            {
+                RemoveErrors.Should().ContainSingle().Which.File.Should().Be(BatchFile);
+            }
+
+            [Fact]
+            public void Should_still_remove_the_bash_file()
+            {
+                File.Exists(BashFile).Should().BeFalse();
+            }
+
+            [Fact]
+            public void Should_still_create_the_shim()
+            {
+                ShimGenCalledWith.Should().Be(ShimGenPath);
+                File.Exists(ShimFile).Should().BeTrue();
+            }
+        }
+
+        public class When_shimgen_cannot_be_started : ShimHelperSpecsBase
+        {
+            private Exception _error;
+
+            public override void Context()
+            {
+                base.Context();
+                ShimGenCannotStart = true;
+                ShimGenCreatesShim = false;
+            }
+
+            public override void Because()
+            {
+                try
+                {
+                    Create(Path.Combine(Root, @"lib\tool.exe"));
+                }
+                catch (Win32Exception error)
+                {
+                    _error = error;
+                }
+            }
+
+            [Fact]
+            public void Should_throw_the_error()
+            {
+                _error.Should().NotBeNull();
+            }
+
+            [Fact]
+            public void Should_not_fall_back_to_the_redirect_files()
+            {
+                CommandRuntime.Verify(r => r.WriteWarning(It.IsAny<string>()), Times.Never);
+                File.Exists(BatchFile).Should().BeFalse();
+                File.Exists(BashFile).Should().BeFalse();
+            }
+        }
+
         public class When_uninstalling_a_bin_file : ShimHelperSpecsBase
         {
             private const string Target = @"%DIR%..\Lib\Pkg\Tools\Tool.EXE";
@@ -504,6 +605,36 @@ namespace Chocolatey.PowerShell.Tests.Helpers
             {
                 VerifyDebug($"Attempting to remove the batch and bash shortcuts: {BatchFile} and {BashFile}");
                 VerifyDebug($"Attempting to remove the shim: {ShimFile}");
+            }
+        }
+
+        public class When_uninstalling_a_bin_file_whose_batch_file_cannot_be_removed : ShimHelperSpecsBase
+        {
+            public override void Context()
+            {
+                base.Context();
+                File.WriteAllText(BatchFile, "batch");
+                File.WriteAllText(BashFile, "bash");
+                File.WriteAllText(ShimFile, "shim");
+                Lock(BatchFile);
+            }
+
+            public override void Because()
+            {
+                Remove(Path.Combine(Root, @"lib\tool.exe"));
+            }
+
+            [Fact]
+            public void Should_report_the_batch_file()
+            {
+                RemoveErrors.Should().ContainSingle().Which.File.Should().Be(BatchFile);
+            }
+
+            [Fact]
+            public void Should_still_remove_the_bash_file_and_the_shim()
+            {
+                File.Exists(BashFile).Should().BeFalse();
+                File.Exists(ShimFile).Should().BeFalse();
             }
         }
 

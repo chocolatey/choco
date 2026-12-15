@@ -21,7 +21,7 @@
         }
 
         AfterAll {
-            $files | Remove-Item -Force -ErrorAction Ignore
+            $files | Where-Object { Test-Path $_ } | Remove-Item -Force
         }
 
         It 'Asks to remove each file' {
@@ -54,6 +54,43 @@
             @{ Kind = 'shim'; Extension = '.exe' }
         ) {
             Join-Path $binLocation "$Name$Extension" | Should -Not -Exist
+        }
+    }
+
+    Context 'Removing a shim whose batch redirect file is locked' {
+        BeforeAll {
+            $Name = 'shim-locked'
+            $files = @("$Name.bat", $Name, "$Name.exe") | ForEach-Object { Join-Path $binLocation $_ }
+            $files | ForEach-Object { Set-Content -Path $_ -Value 'test' }
+            $lockedFile = [System.IO.File]::Open($files[0], 'Open', 'Read', 'None')
+        }
+
+        AfterAll {
+            $lockedFile.Dispose()
+            $files | Where-Object { Test-Path $_ } | Remove-Item -Force
+        }
+
+        It 'Does not stop a script that sets $ErrorActionPreference to Stop' {
+            { $ErrorActionPreference = 'Stop'; Remove-ChocolateyShim -Name $Name } | Should -Not -Throw
+        }
+
+        It 'Still removes the <Kind>' -ForEach @(
+            @{ Kind = 'bash file'; Extension = '' }
+            @{ Kind = 'shim'; Extension = '.exe' }
+        ) {
+            Join-Path $binLocation "$Name$Extension" | Should -Not -Exist
+        }
+
+        It 'Leaves the locked batch file' {
+            $files[0] | Should -Exist
+        }
+
+        It 'Writes a warning for the batch file' {
+            $Output = @(Remove-ChocolateyShim -Name $Name 3>&1)
+
+            $Output | Should -HaveCount 1
+            $Output[0] | Should -BeOfType ([System.Management.Automation.WarningRecord])
+            $Output[0].Message | Should -BeLike "Cannot remove $($files[0]):*"
         }
     }
 

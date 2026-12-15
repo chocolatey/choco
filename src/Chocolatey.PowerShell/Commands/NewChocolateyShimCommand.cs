@@ -42,11 +42,15 @@ namespace Chocolatey.PowerShell.Commands
         {
             try
             {
-                ShimHelper.Create(this, Name, Path, UseStart, Command);
+                // WriteError follows the caller's $ErrorActionPreference, so with 'Stop' a locked redirect file fails the install.
+                ShimHelper.Create(this, Name, Path, UseStart, Command, (error, file) =>
+                {
+                    WriteError(new ErrorRecord(error, $"{ErrorId}.CouldNotRemoveFile", ErrorCategory.WriteError, file));
+                });
             }
-            catch (Exception error) when (!(error is PipelineStoppedException))
+            catch (Exception error) when (!(error is PipelineStoppedException || error is ActionPreferenceStopException))
             {
-                WriteError(new ErrorRecord(
+                ThrowTerminatingError(new ErrorRecord(
                     error,
                     $"{ErrorId}.ChocolateyShimCreateError",
                     ErrorCategory.WriteError,

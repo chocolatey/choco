@@ -40,12 +40,16 @@ namespace Chocolatey.PowerShell.Helpers
         /// <param name="path">The path to the file the shim runs.</param>
         /// <param name="useStart">Whether the shim should start the file without waiting for it to exit.</param>
         /// <param name="command">Additional arguments the shim always passes to the file.</param>
-        public static void Create(PSCmdlet cmdlet, string name, string path, bool useStart, string command)
+        /// <param name="onRemoveError">
+        /// Called with the error and the file when an existing batch or bash redirect file can't be removed. If it
+        /// returns, the shim is still created.
+        /// </param>
+        public static void Create(PSCmdlet cmdlet, string name, string path, bool useStart, string command, Action<Exception, string> onRemoveError)
         {
-            Create(cmdlet, name, path, useStart, command, GetShimGenConfig(cmdlet));
+            Create(cmdlet, name, path, useStart, command, onRemoveError, GetShimGenConfig(cmdlet));
         }
 
-        internal static void Create(PSCmdlet cmdlet, string name, string path, bool useStart, string command, ShimGenConfig config)
+        internal static void Create(PSCmdlet cmdlet, string name, string path, bool useStart, string command, Action<Exception, string> onRemoveError, ShimGenConfig config)
         {
             var installRoot = config.InstallRoot;
             var shimGenPath = config.Path;
@@ -59,8 +63,8 @@ namespace Chocolatey.PowerShell.Helpers
                 return;
             }
 
-            ForceRemoveFile(batchFile);
-            ForceRemoveFile(bashFile);
+            ForceRemoveFile(batchFile, onRemoveError);
+            ForceRemoveFile(bashFile, onRemoveError);
 
             var target = GetRelativeTarget(installRoot, path);
 
@@ -106,12 +110,16 @@ namespace Chocolatey.PowerShell.Helpers
         /// <param name="cmdlet">The cmdlet calling the method.</param>
         /// <param name="name">The name of the shim, without an extension.</param>
         /// <param name="path">The path to the file the shim runs, used only in messages.</param>
-        public static void Remove(PSCmdlet cmdlet, string name, string path)
+        /// <param name="onRemoveError">
+        /// Called with the error and the file when a file can't be removed. If it returns, the remaining files are
+        /// still removed.
+        /// </param>
+        public static void Remove(PSCmdlet cmdlet, string name, string path, Action<Exception, string> onRemoveError)
         {
-            Remove(cmdlet, name, path, GetInstallRoot(cmdlet));
+            Remove(cmdlet, name, path, onRemoveError, GetInstallRoot(cmdlet));
         }
 
-        internal static void Remove(PSCmdlet cmdlet, string name, string path, string installRoot)
+        internal static void Remove(PSCmdlet cmdlet, string name, string path, Action<Exception, string> onRemoveError, string installRoot)
         {
             var binFolder = Path.Combine(installRoot, BinFolderName);
             var batchFile = Path.Combine(binFolder, $"{name}.bat");
@@ -123,11 +131,11 @@ namespace Chocolatey.PowerShell.Helpers
             var target = relativeTarget == path ? path : "%DIR%" + relativeTarget;
 
             cmdlet.WriteDebug($"Attempting to remove the batch and bash shortcuts: {batchFile} and {bashFile}");
-            RemoveFile(cmdlet, batchFile, "batch file", target);
-            RemoveFile(cmdlet, bashFile, "bash file", target);
+            RemoveFile(cmdlet, batchFile, "batch file", target, onRemoveError);
+            RemoveFile(cmdlet, bashFile, "bash file", target, onRemoveError);
 
             cmdlet.WriteDebug($"Attempting to remove the shim: {shimFile}");
-            RemoveFile(cmdlet, shimFile, "shim", target);
+            RemoveFile(cmdlet, shimFile, "shim", target, onRemoveError);
         }
 
         /// <summary>
@@ -196,7 +204,7 @@ namespace Chocolatey.PowerShell.Helpers
             File.WriteAllText(bashFile, bashContent, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
         }
 
-        private static void RemoveFile(PSCmdlet cmdlet, string file, string description, string target)
+        private static void RemoveFile(PSCmdlet cmdlet, string file, string description, string target, Action<Exception, string> onRemoveError)
         {
             if (!File.Exists(file))
             {
@@ -207,16 +215,35 @@ namespace Chocolatey.PowerShell.Helpers
             if (cmdlet.ShouldProcess(file, $"Remove {description}"))
             {
                 PSHelper.WriteHost(cmdlet, $"Removing {description} {file} which pointed to '{target}'.");
-                File.Delete(file);
+                TryRemoveFile(file, () => File.Delete(file), onRemoveError);
             }
         }
 
-        private static void ForceRemoveFile(string file)
+        private static void ForceRemoveFile(string file, Action<Exception, string> onRemoveError)
         {
             if (File.Exists(file))
             {
-                File.SetAttributes(file, FileAttributes.Normal);
-                File.Delete(file);
+                TryRemoveFile(file, () =>
+                {
+                    File.SetAttributes(file, FileAttributes.Normal);
+                    File.Delete(file);
+                }, onRemoveError);
+            }
+        }
+
+        /// <summary>
+        /// Runs <paramref name="remove"/>, passing a failure to <paramref name="onRemoveError"/> instead of throwing,
+        /// so that the remaining files are still handled.
+        /// </summary>
+        private static void TryRemoveFile(string file, Action remove, Action<Exception, string> onRemoveError)
+        {
+            try
+            {
+                remove();
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                onRemoveError(error, file);
             }
         }
 
