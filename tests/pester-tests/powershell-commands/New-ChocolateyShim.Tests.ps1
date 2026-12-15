@@ -1,4 +1,4 @@
-﻿Describe 'New-Shim helper function tests' -Tags NewShim, Cmdlets {
+﻿Describe 'New-ChocolateyShim helper function tests' -Tags NewChocolateyShim, Cmdlets {
     BeforeAll {
         Initialize-ChocolateyTestInstall
 
@@ -24,7 +24,7 @@
         }
 
         It 'Asks to create the shim' {
-            $Command = [scriptblock]::Create("New-Shim -Name 'shim-whatif' -Path '$target' -WhatIf")
+            $Command = [scriptblock]::Create("New-ChocolateyShim -Name 'shim-whatif' -Path '$target' -WhatIf")
 
             $results = Get-WhatIfResult -Preamble $Preamble -Command $Command
             $results.WhatIf | Should -HaveCount 1 -Because $results.Output
@@ -42,11 +42,11 @@
     ) {
         BeforeAll {
             $path = if ($InInstallFolder) { $target } else { "$env:SystemRoot\System32\whoami.exe" }
-            New-Shim -Name $Name -Path $path
+            New-ChocolateyShim -Name $Name -Path $path
         }
 
         AfterAll {
-            Remove-Shim -Name $Name
+            Remove-ChocolateyShim -Name $Name
         }
 
         It 'Creates the shim' {
@@ -69,11 +69,11 @@
             Set-Content -Path (Join-Path $binLocation "$Name.bat") -Value 'old batch'
             Set-Content -Path (Join-Path $binLocation $Name) -Value 'old bash'
 
-            New-Shim -Name $Name -Path $target
+            New-ChocolateyShim -Name $Name -Path $target
         }
 
         AfterAll {
-            Remove-Shim -Name $Name
+            Remove-ChocolateyShim -Name $Name
         }
 
         It 'Removes the batch redirect files' {
@@ -88,14 +88,14 @@
 
     Context 'Deprecated aliases' {
         It 'Can be called as <_>' -ForEach @('Generate-BinFile', 'Add-BinFile', 'Install-BinFile') {
-            (Get-Alias -Name $_).ResolvedCommandName | Should -Be 'New-Shim'
+            (Get-Alias -Name $_).ResolvedCommandName | Should -Be 'New-ChocolateyShim'
         }
 
         It 'Warns that <_> is deprecated' -ForEach @('Generate-BinFile', 'Add-BinFile', 'Install-BinFile') {
             & $_ -Name 'shim-alias' -Path $target -WhatIf -WarningVariable warnings -WarningAction SilentlyContinue
 
             $warnings | Should -HaveCount 1
-            $warnings[0].Message | Should -BeExactly "The '$_' alias is deprecated and will be removed in a future version. Use 'New-Shim' to ensure compatibility with future versions of Chocolatey."
+            $warnings[0].Message | Should -BeExactly "The '$_' alias is deprecated and will be removed in a future version. Use 'New-ChocolateyShim' to ensure compatibility with future versions of Chocolatey."
         }
     }
 }
