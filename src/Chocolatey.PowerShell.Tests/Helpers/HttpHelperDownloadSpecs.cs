@@ -30,9 +30,9 @@ namespace Chocolatey.PowerShell.Tests.Helpers
 {
     // ReSharper disable InconsistentNaming
 
-    public partial class WebHelperSpecs
+    public partial class HttpHelperSpecs
     {
-        public abstract class DownloadSpecsBase : WebHelperSpecsBase
+        public abstract class DownloadSpecsBase : HttpHelperSpecsBase
         {
             protected CancellationTokenSource TokenSource;
             protected Exception Error;
@@ -64,7 +64,7 @@ namespace Chocolatey.PowerShell.Tests.Helpers
                 if (UseCancellationToken)
                 {
                     Helper.Dispose();
-                    Helper = new TestWebHelper(Cmdlet, Options, TokenSource.Token);
+                    Helper = new TestHttpHelper(Cmdlet, Options, TokenSource.Token);
                 }
 
                 Helper.MessageHandler = new StubMessageHandler(Respond);
@@ -74,7 +74,7 @@ namespace Chocolatey.PowerShell.Tests.Helpers
             {
                 try
                 {
-                    Helper.DownloadHttpFile(null, true, true);
+                    Helper.DownloadFile(null, true, true);
                 }
                 catch (Exception error)
                 {
@@ -206,9 +206,9 @@ namespace Chocolatey.PowerShell.Tests.Helpers
         /// Gets a client for <see cref="FirstProxy"/> from the helper, then a client for <see cref="SecondProxy"/>
         /// from the same helper, or from <see cref="Other"/> when <see cref="SecondRequestIsFromAnotherCall"/>.
         /// </summary>
-        public abstract class ClientSpecsBase : WebHelperSpecsBase
+        public abstract class ClientSpecsBase : HttpHelperSpecsBase
         {
-            protected TestWebHelper Other;
+            protected TestHttpHelper Other;
             protected HttpClient First;
             protected HttpClient Second;
 
@@ -225,7 +225,7 @@ namespace Chocolatey.PowerShell.Tests.Helpers
 
             public override void Because()
             {
-                Other = new TestWebHelper(Cmdlet, Options);
+                Other = new TestHttpHelper(Cmdlet, Options);
 
                 First = Helper.HttpClientFor(FirstProxy);
                 Second = (SecondRequestIsFromAnotherCall ? Other : Helper).HttpClientFor(SecondProxy);
@@ -346,7 +346,7 @@ namespace Chocolatey.PowerShell.Tests.Helpers
             }
         }
 
-        public class When_a_proxy_requires_credentials : WebHelperSpecsBase
+        public class When_a_proxy_requires_credentials : HttpHelperSpecsBase
         {
             private string _key;
             private string _keyForAnotherPassword;
@@ -594,7 +594,7 @@ namespace Chocolatey.PowerShell.Tests.Helpers
             [InlineData("download", "application/", "download")]
             public void Should_only_add_a_subtype_to_a_name_without_an_extension(string fileName, string mediaType, string expected)
             {
-                WebHelper.AddMediaTypeExtension(fileName, mediaType).Should().Be(expected);
+                HttpHelper.AddMediaTypeExtension(fileName, mediaType).Should().Be(expected);
             }
         }
     }
