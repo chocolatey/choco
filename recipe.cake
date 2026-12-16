@@ -1,4 +1,4 @@
-#load nuget:?package=Chocolatey.Cake.Recipe&version=0.32.0
+#load nuget:?package=Chocolatey.Cake.Recipe&version=0.32.1
 #tool nuget:?package=WiX&version=3.11.2
 
 ///////////////////////////////////////////////////////////////////////////////

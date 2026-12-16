@@ -72,7 +72,7 @@ jobs:
       run: |
           dotnet --info
     - name: Test with NUnit on .Net Framework
-      run: .\build.bat  --verbosity=diagnostic --target=test --testExecutionType=all --shouldRunOpenCover=false
+      run: .\build.bat  --verbosity=diagnostic --target=test --testExecutionType=all
     - name: Upload Windows build results
       uses: actions/upload-artifact@v4
       # Always upload build results

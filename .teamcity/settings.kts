@@ -65,7 +65,7 @@ object Chocolatey : BuildType({
         script {
             name = "Call Cake"
             scriptContent = """
-                build.official.bat --verbosity=diagnostic --target=CI --testExecutionType=unit --shouldRunOpenCover=false --shouldBuildMsi=true
+                build.official.bat --verbosity=diagnostic --target=CI --testExecutionType=unit --shouldBuildMsi=true
             """.trimIndent()
         }
     }
@@ -138,7 +138,7 @@ object ChocolateySchd : BuildType({
         script {
             name = "Call Cake"
             scriptContent = """
-                build.official.bat --verbosity=diagnostic --target=CI --testExecutionType=all --shouldRunOpenCover=false --shouldRunAnalyze=false --shouldRunIlMerge=false --shouldObfuscateOutputAssemblies=false --shouldRunChocolatey=false --shouldRunNuGet=false --shouldAuthenticodeSignMsis=false --shouldAuthenticodeSignOutputAssemblies=false --shouldAuthenticodeSignPowerShellScripts=false
+                build.official.bat --verbosity=diagnostic --target=CI --testExecutionType=all --shouldRunAnalyze=false --shouldRunIlMerge=false --shouldObfuscateOutputAssemblies=false --shouldRunChocolatey=false --shouldRunNuGet=false --shouldAuthenticodeSignMsis=false --shouldAuthenticodeSignOutputAssemblies=false --shouldAuthenticodeSignPowerShellScripts=false
             """.trimIndent()
         }
     }
@@ -233,6 +233,21 @@ object ChocolateyQA : BuildType({
             """.trimIndent()
             triggerBuild = always()
 			withPendingChangesOnly = false
+        }
+    }
+
+    dependencies {
+        dependency(AbsoluteId("Chocolatey")) {
+            snapshot {
+                onDependencyFailure = FailureAction.FAIL_TO_START
+                synchronizeRevisions = true
+                reuseBuilds = ReuseBuilds.SUCCESSFUL
+            }
+
+            artifacts {
+                cleanDestination = true
+                artifactRules = "*.opencover.xml=>%system.teamcity.build.checkoutDir%\\SonarQubeCoverage"
+            }
         }
     }
 
