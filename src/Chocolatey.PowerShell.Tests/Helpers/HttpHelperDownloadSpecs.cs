@@ -594,7 +594,7 @@ namespace Chocolatey.PowerShell.Tests.Helpers
             [InlineData("download", "application/", "download")]
             public void Should_only_add_a_subtype_to_a_name_without_an_extension(string fileName, string mediaType, string expected)
             {
-                WebHelper.AddMediaTypeExtension(fileName, mediaType).Should().Be(expected);
+                HttpHelper.AddMediaTypeExtension(fileName, mediaType).Should().Be(expected);
             }
         }
     }
