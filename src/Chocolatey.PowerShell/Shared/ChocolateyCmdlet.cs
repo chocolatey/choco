@@ -38,6 +38,11 @@ namespace Chocolatey.PowerShell.Shared
             // the warning will inform the user it is to be removed instead of renamed.
             //
             // { "Deprecated-CommandName", "New-CommandName" },
+            { "Add-BinFile", "New-ChocolateyShim" },
+            { "Generate-BinFile", "New-ChocolateyShim" },
+            { "Install-BinFile", "New-ChocolateyShim" },
+            { "Remove-BinFile", "Remove-ChocolateyShim" },
+            { "Uninstall-BinFile", "Remove-ChocolateyShim" },
         };
 
         // These members are used to coordinate use of StopProcessing()
