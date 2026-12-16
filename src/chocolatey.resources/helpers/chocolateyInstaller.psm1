@@ -88,6 +88,7 @@ Set-Alias -Name 'Get-PackageParameters' -Value 'Get-PackageParametersBuiltIn' -S
 # Extensions may provide their own Get-ChocolateyWebFile, so this alias is set globally before they're loaded,
 # and isn't exported by this module. An alias exported by this module would replace the extension's.
 Set-Alias -Name 'Get-ChocolateyWebFile' -Value 'Save-ChocolateyWebFile' -Scope Global
+Set-Alias -Name 'Install-ChocolateyInstallPackage' -Value 'Start-ChocolateyInstaller' -Scope Global
 
 # Export built-in functions prior to loading extensions so that
 # extension-specific loading behavior can be used based on built-in
