@@ -125,6 +125,26 @@
             $result | Should -BeExactly (Join-Path $folder 'installer.msi')
         }
     }
+
+    Context 'An extension that provides Get-ChocolateyWebFile' -Tag FossOnly {
+        BeforeAll {
+            # Extensions can replace Get-ChocolateyWebFile with an alias of their own.
+            $extensionFolder = Join-Path $testLocation 'extensions\pester-web-file'
+            $null = New-Item -Path $extensionFolder -ItemType Directory -Force
+            Set-Content -Path (Join-Path $extensionFolder 'pester-web-file.psm1') -Value 'Set-Alias -Name Get-ChocolateyWebFile -Value Get-PesterExtensionWebFile -Scope Global'
+            Import-Module $modulePath -Force
+        }
+
+        AfterAll {
+            Remove-Item -Path $extensionFolder -Recurse -Force
+            Import-Module $modulePath -Force
+        }
+
+        It 'Uses the alias from the extension' {
+            (Get-Alias -Name 'Get-ChocolateyWebFile').Definition | Should -BeExactly 'Get-PesterExtensionWebFile'
+        }
+    }
+
     Context 'Downloading a file' {
         BeforeAll {
             $target = Join-Path $TestDrive 'download\file32.bin'

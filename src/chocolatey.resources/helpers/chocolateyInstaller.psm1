@@ -85,6 +85,10 @@ if (Test-Path $dllPath) {
 # This alias ensures that extensions can't accidentally override this core cmdlet.
 Set-Alias -Name 'Get-PackageParameters' -Value 'Get-PackageParametersBuiltIn' -Scope Global
 
+# Extensions may provide their own Get-ChocolateyWebFile, so this alias is set globally before they're loaded,
+# and isn't exported by this module. An alias exported by this module would replace the extension's.
+Set-Alias -Name 'Get-ChocolateyWebFile' -Value 'Save-ChocolateyWebFile' -Scope Global
+
 # Export built-in functions prior to loading extensions so that
 # extension-specific loading behavior can be used based on built-in
 # functions. This allows those overrides to be much more deterministic
@@ -149,7 +153,6 @@ Set-Alias -Name 'Add-BinFile' -Value 'New-ChocolateyShim'
 Set-Alias -Name 'Install-BinFile' -Value 'New-ChocolateyShim'
 Set-Alias -Name 'Remove-BinFile' -Value 'Remove-ChocolateyShim'
 Set-Alias -Name 'Uninstall-BinFile' -Value 'Remove-ChocolateyShim'
-Set-Alias -Name 'Get-ChocolateyWebFile' -Value 'Save-ChocolateyWebFile'
 Set-Alias -Name 'Get-ProcessorBits' -Value 'Get-OSArchitectureWidth'
 Set-Alias -Name 'Get-OSBitness' -Value 'Get-OSArchitectureWidth'
 
