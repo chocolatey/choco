@@ -72,17 +72,13 @@ Uninstall-ChocolateyPackage -PackageName 'example' -FileType 'msu' -SilentArgs '
 
     Context 'Running an uninstaller without administrative rights' -Skip:$isAdmin {
         BeforeAll {
-            $caught = $null
-            try {
-                Uninstall-ChocolateyPackage -PackageName 'example' -FileType 'exe' -SilentArgs '/c exit 0' -File $cmd
-            }
-            catch {
-                $caught = $_
-            }
+            $result = Invoke-TestPowerShell -ModulePath $modulePath -Command @"
+Uninstall-ChocolateyPackage -PackageName 'example' -FileType 'exe' -SilentArgs '/c exit 0' -File '$cmd'
+"@
         }
 
-        It 'Uses the error id for a process that is not elevated' {
-            $caught.FullyQualifiedErrorId | Should -Match '^UninstallChocolateyPackageCommandError\.NotElevated,'
+        It 'Runs the uninstaller' {
+            $result.Output | Should -Contain 'example has been uninstalled.'
         }
     }
 }

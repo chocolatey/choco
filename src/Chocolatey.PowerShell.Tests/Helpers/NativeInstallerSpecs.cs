@@ -470,9 +470,9 @@ namespace Chocolatey.PowerShell.Tests.Helpers
             }
 
             [Fact]
-            public void Should_require_elevation_to_run_the_installer()
+            public void Should_not_require_elevation_to_run_the_installer()
             {
-                Runs[0].RequireElevation.Should().BeTrue();
+                Runs[0].RequireElevation.Should().BeFalse();
             }
 
             [Fact]
@@ -634,21 +634,22 @@ namespace Chocolatey.PowerShell.Tests.Helpers
             protected override bool IsElevated => false;
 
             [Fact]
-            public void Should_throw_an_unauthorized_access_exception()
+            public void Should_not_fail()
             {
-                Error.Should().BeOfType<UnauthorizedAccessException>();
+                Error.Should().BeNull();
             }
 
             [Fact]
-            public void Should_not_run_the_installer()
+            public void Should_run_the_installer()
             {
-                Runs.Should().BeEmpty();
+                Runs.Should().ContainSingle();
+                Runs[0].ExeToRun.Should().Be(InstallerPath);
             }
 
             [Fact]
-            public void Should_not_report_an_installation()
+            public void Should_report_the_installation()
             {
-                CommandRuntime.Verify(r => r.WriteVerbose(It.IsAny<string>()), Times.Never);
+                VerifyHost("package has been installed.");
             }
         }
 
@@ -722,15 +723,16 @@ namespace Chocolatey.PowerShell.Tests.Helpers
             protected override bool IsElevated => false;
 
             [Fact]
-            public void Should_throw_an_unauthorized_access_exception()
+            public void Should_not_fail()
             {
-                Error.Should().BeOfType<UnauthorizedAccessException>();
+                Error.Should().BeNull();
             }
 
             [Fact]
-            public void Should_not_run_the_uninstaller()
+            public void Should_run_the_uninstaller()
             {
-                Runs.Should().BeEmpty();
+                Runs.Should().ContainSingle();
+                Runs[0].ExeToRun.Should().Be(SystemMsiexec);
             }
         }
     }

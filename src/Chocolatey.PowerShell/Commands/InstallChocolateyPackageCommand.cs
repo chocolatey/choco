@@ -87,16 +87,6 @@ namespace Chocolatey.PowerShell.Commands
 
         protected override void End()
         {
-            try
-            {
-                // Checked before the download, so that nothing is downloaded for an installation that cannot run.
-                Elevation.Assert();
-            }
-            catch (UnauthorizedAccessException error)
-            {
-                ThrowNotElevatedError(error);
-            }
-
             var url = string.IsNullOrEmpty(Url) ? File : Url;
             var url64Bit = string.IsNullOrEmpty(Url64) ? File64 : Url64;
 

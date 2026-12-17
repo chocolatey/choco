@@ -101,24 +101,19 @@ catch {
                 $caught = $_
             }
 
-            # Elevation is checked first, so the error depends on whether the tests are elevated.
-            $caught.FullyQualifiedErrorId | Should -Match '^StartChocolateyInstallerCommandError\.(FileNotSpecified|NotElevated|ArchitectureNotSupported),'
+            $caught.FullyQualifiedErrorId | Should -Match '^StartChocolateyInstallerCommandError\.(FileNotSpecified|ArchitectureNotSupported),'
         }
     }
 
     Context 'Running an installer without administrative rights' -Skip:$isAdmin {
         BeforeAll {
-            $caught = $null
-            try {
-                Start-ChocolateyInstaller -PackageName 'example' -FileType 'exe' -SilentArgs '/c exit 0' -File $cmd
-            }
-            catch {
-                $caught = $_
-            }
+            $result = Invoke-TestPowerShell -ModulePath $modulePath -Command @"
+Start-ChocolateyInstaller -PackageName 'example' -FileType 'exe' -SilentArgs '/c exit 0' -File '$cmd'
+"@
         }
 
-        It 'Uses the error id for a process that is not elevated' {
-            $caught.FullyQualifiedErrorId | Should -Match '^StartChocolateyInstallerCommandError\.NotElevated,'
+        It 'Runs the installer' {
+            $result.Output | Should -Contain 'example has been installed.'
         }
     }
 }

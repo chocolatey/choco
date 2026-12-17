@@ -16,6 +16,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Management.Automation;
 using System.Management.Automation.Runspaces;
@@ -92,19 +93,25 @@ namespace Chocolatey.PowerShell.Tests.Commands
 
         public class When_starting_an_installer_without_elevation : CommandSpecsBase
         {
+            public override void Context()
+            {
+                base.Context();
+                // Without a 32-bit installer, the command fails before the installer would be run.
+                Environment.SetEnvironmentVariable(PackageVariables.ChocolateyForceX86, "true");
+            }
+
             protected override void AddCommand(System.Management.Automation.PowerShell powerShell)
             {
                 powerShell
                     .AddCommand("Start-ChocolateyInstaller")
                     .AddParameter("PackageName", "package")
-                    .AddParameter("File", @"C:\installers\setup.exe");
+                    .AddParameter("File64", @"C:\installers\setup64.exe");
             }
 
             [Fact]
-            public void Should_throw_the_not_elevated_error()
+            public void Should_not_check_for_elevation()
             {
-                Error.ErrorRecord.FullyQualifiedErrorId.Should().StartWith("StartChocolateyInstallerCommandError.NotElevated,");
-                Error.ErrorRecord.CategoryInfo.Category.Should().Be(ErrorCategory.PermissionDenied);
+                Error.ErrorRecord.FullyQualifiedErrorId.Should().StartWith("StartChocolateyInstallerCommandError.ArchitectureNotSupported,");
             }
 
             [Fact]
@@ -116,12 +123,19 @@ namespace Chocolatey.PowerShell.Tests.Commands
 
         public class When_starting_an_installer_by_its_old_name : CommandSpecsBase
         {
+            public override void Context()
+            {
+                base.Context();
+                // Without a 32-bit installer, the command fails before the installer would be run.
+                Environment.SetEnvironmentVariable(PackageVariables.ChocolateyForceX86, "true");
+            }
+
             protected override void AddCommand(System.Management.Automation.PowerShell powerShell)
             {
                 powerShell
                     .AddCommand("Install-ChocolateyInstallPackage")
                     .AddParameter("PackageName", "package")
-                    .AddParameter("File", @"C:\installers\setup.exe");
+                    .AddParameter("File64", @"C:\installers\setup64.exe");
             }
 
             [Fact]
@@ -159,18 +173,26 @@ namespace Chocolatey.PowerShell.Tests.Commands
 
         public class When_installing_a_package_without_elevation : CommandSpecsBase
         {
+            public override void Context()
+            {
+                base.Context();
+                // Without a 32-bit installer, the command fails before the installer would be run.
+                Environment.SetEnvironmentVariable(PackageVariables.ChocolateyForceX86, "true");
+            }
+
             protected override void AddCommand(System.Management.Automation.PowerShell powerShell)
             {
                 powerShell
                     .AddCommand("Install-ChocolateyPackage")
                     .AddParameter("PackageName", "package")
-                    .AddParameter("Url", "https://example.invalid/setup.exe");
+                    .AddParameter("Url64", @"C:\installers\setup64.exe")
+                    .AddParameter("UseOriginalLocation");
             }
 
             [Fact]
-            public void Should_throw_the_not_elevated_error_before_downloading()
+            public void Should_not_check_for_elevation()
             {
-                Error.ErrorRecord.FullyQualifiedErrorId.Should().StartWith("InstallChocolateyPackageCommandError.NotElevated,");
+                Error.ErrorRecord.FullyQualifiedErrorId.Should().StartWith("InstallChocolateyPackageCommandError.ArchitectureNotSupported,");
             }
         }
 
@@ -178,17 +200,18 @@ namespace Chocolatey.PowerShell.Tests.Commands
         {
             protected override void AddCommand(System.Management.Automation.PowerShell powerShell)
             {
+                // An uninstaller that does not exist, so the command fails when starting it.
                 powerShell
                     .AddCommand("Uninstall-ChocolateyPackage")
                     .AddParameter("PackageName", "package")
-                    .AddParameter("FileType", "msi")
-                    .AddParameter("SilentArgs", "{00000000-0000-0000-0000-000000000000} /qn");
+                    .AddParameter("FileType", "exe")
+                    .AddParameter("File", Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "uninstall.exe"));
             }
 
             [Fact]
-            public void Should_throw_the_not_elevated_error()
+            public void Should_not_check_for_elevation()
             {
-                Error.ErrorRecord.FullyQualifiedErrorId.Should().StartWith("UninstallChocolateyPackageCommandError.NotElevated,");
+                Error.ErrorRecord.FullyQualifiedErrorId.Should().StartWith("UninstallChocolateyPackageCommandError.ProcessNotStarted,");
             }
         }
     }

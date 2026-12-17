@@ -123,12 +123,11 @@ namespace Chocolatey.PowerShell.Helpers
             RegexOptions.IgnoreCase);
 
         /// <summary>
-        /// Runs the native installer for a package after asserting that the current process is elevated.
+        /// Runs the native installer for a package.
         /// </summary>
         /// <param name="cmdlet">The cmdlet calling the method.</param>
         /// <param name="options">The installer to run and its arguments.</param>
         /// <param name="cancellationToken">A token that stops the installer when cancelled.</param>
-        /// <exception cref="UnauthorizedAccessException">Thrown if the current process is not elevated.</exception>
         /// <exception cref="NotSupportedException">Thrown if a 32-bit installation is needed and there is no 32-bit installer.</exception>
         /// <exception cref="ArgumentException">Thrown if no installer file is given.</exception>
         /// <exception cref="InvalidDataException">Thrown if the installer has been marked as a text file.</exception>
@@ -145,7 +144,7 @@ namespace Chocolatey.PowerShell.Helpers
         }
 
         /// <summary>
-        /// Runs the native installer for a package after asserting that the current process is elevated.
+        /// Runs the native installer for a package.
         /// </summary>
         /// <remarks>This overload exists for unit testing purposes.</remarks>
         /// <param name="cmdlet">The cmdlet calling the method.</param>
@@ -158,9 +157,7 @@ namespace Chocolatey.PowerShell.Helpers
             int architectureWidth,
             Func<ChocolateyProcessOptions, int> runProcess)
         {
-            Elevation.Assert();
-
-            var forceX86 = string.Equals(EnvironmentHelper.GetVariable(PackageVariables.ChocolateyForceX86), "true", StringComparison.OrdinalIgnoreCase);
+            var forceX86= string.Equals(EnvironmentHelper.GetVariable(PackageVariables.ChocolateyForceX86), "true", StringComparison.OrdinalIgnoreCase);
             var filePath = SelectInstallerFile(
                 options.PackageName,
                 options.File,
@@ -233,12 +230,11 @@ namespace Chocolatey.PowerShell.Helpers
         }
 
         /// <summary>
-        /// Runs the native uninstaller for a package after asserting that the current process is elevated.
+        /// Runs the native uninstaller for a package.
         /// </summary>
         /// <param name="cmdlet">The cmdlet calling the method.</param>
         /// <param name="options">The uninstaller to run and its arguments.</param>
         /// <param name="cancellationToken">A token that stops the uninstaller when cancelled.</param>
-        /// <exception cref="UnauthorizedAccessException">Thrown if the current process is not elevated.</exception>
         /// <exception cref="InvalidDataException">Thrown if the uninstaller has been marked as a text file.</exception>
         /// <exception cref="Win32Exception">Thrown if the uninstaller could not be started.</exception>
         /// <exception cref="InvalidOperationException">Thrown if the exit code is not one of the valid exit codes.</exception>
@@ -249,7 +245,7 @@ namespace Chocolatey.PowerShell.Helpers
         }
 
         /// <summary>
-        /// Runs the native uninstaller for a package after asserting that the current process is elevated.
+        /// Runs the native uninstaller for a package.
         /// </summary>
         /// <remarks>This overload exists for unit testing purposes.</remarks>
         /// <param name="cmdlet">The cmdlet calling the method.</param>
@@ -260,8 +256,6 @@ namespace Chocolatey.PowerShell.Helpers
             ChocolateyUninstallerOptions options,
             Func<ChocolateyProcessOptions, int> runProcess)
         {
-            Elevation.Assert();
-
             PSHelper.WriteHost(cmdlet, $"Uninstalling {options.PackageName}...");
 
             var additionalArgs = EnvironmentHelper.GetVariable(PackageVariables.ChocolateyInstallArguments) ?? string.Empty;

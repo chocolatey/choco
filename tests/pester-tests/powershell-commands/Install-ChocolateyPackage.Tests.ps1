@@ -67,17 +67,13 @@ Install-ChocolateyPackage -PackageName 'example' -FileType 'exe' -SilentArgs '/c
 
     Context 'Installing without administrative rights' -Skip:$isAdmin {
         BeforeAll {
-            $caught = $null
-            try {
-                Install-ChocolateyPackage -PackageName 'example' -FileType 'exe' -SilentArgs '/c exit 0' -Url $cmd -UseOriginalLocation
-            }
-            catch {
-                $caught = $_
-            }
+            $result = Invoke-TestPowerShell -ModulePath $modulePath -Command @"
+Install-ChocolateyPackage -PackageName 'example' -FileType 'exe' -SilentArgs '/c exit 0' -Url '$cmd' -UseOriginalLocation
+"@
         }
 
-        It 'Uses the error id for a process that is not elevated' {
-            $caught.FullyQualifiedErrorId | Should -Match '^InstallChocolateyPackageCommandError\.NotElevated,'
+        It 'Runs the installer' {
+            $result.Output | Should -Contain 'example has been installed.'
         }
     }
 }
