@@ -14,14 +14,16 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-using System.Management.Automation;
 using Chocolatey.PowerShell.Helpers;
 using Chocolatey.PowerShell.Shared;
+using System;
+using System.Management.Automation;
 
 namespace Chocolatey.PowerShell.Commands
 {
     [Cmdlet(VerbsDiagnostic.Test, "ProcessAdminRights")]
     [OutputType(typeof(bool))]
+    [Obsolete("Use Assert-ChocolateyElevation instead. This command is no longer supported and will be removed in Chocolatey CLI v3.0.")]
     public sealed class TestProcessAdminRightsCommand : ChocolateyCmdlet
     {
         protected override void Process()

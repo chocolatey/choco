@@ -16,11 +16,13 @@
 
 using Chocolatey.PowerShell.Helpers;
 using Chocolatey.PowerShell.Shared;
+using System;
 using System.Management.Automation;
 
 namespace Chocolatey.PowerShell.Commands
 {
     [Cmdlet(VerbsCommon.Get, "WebHeaders")]
+    [Obsolete("This command is no longer supported and will be removed in Chocolatey CLI v3.0.")]
     public class GetWebHeadersCommand : WebHelperCmdlet
     {
         [Parameter(Position = 0)]

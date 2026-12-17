@@ -23,6 +23,7 @@ using System.Management.Automation;
 namespace Chocolatey.PowerShell.Commands
 {
     [Cmdlet(VerbsCommon.Get, "WebFile")]
+    [Obsolete("Use Get-ChocolateyWebFile instead. This command is no longer supported and will be removed in Chocolatey CLI v3.0.")]
     public class GetWebFileCommand : WebHelperCmdlet
     {
         [Parameter(Position = 0, Mandatory = true)]

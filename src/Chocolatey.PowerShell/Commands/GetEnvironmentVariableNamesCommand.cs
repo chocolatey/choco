@@ -23,6 +23,7 @@ namespace Chocolatey.PowerShell.Commands
 {
     [Cmdlet(VerbsCommon.Get, "EnvironmentVariableNames")]
     [OutputType(typeof(string))]
+    [Obsolete("This command is no longer supported and will be removed in Chocolatey CLI v3.0.")]
     public class GetEnvironmentVariableNamesCommand : ChocolateyCmdlet
     {
         [Parameter(Position = 0)]
