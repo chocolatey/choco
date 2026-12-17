@@ -34,7 +34,7 @@ namespace Chocolatey.PowerShell.Commands
         public string ExeToRun { get; set; } = "powershell";
 
         [Parameter]
-        [Obsolete("To check elevation, use Assert-ChocolateyElevation. The -Elevated parameter will be removed in Chocolatey CLI v3.0.")]
+        [Obsolete("The -Elevated parameter has no effect and will be removed in Chocolatey CLI v3.0. To require administrative rights, call Assert-ChocolateyElevation first.")]
         public SwitchParameter Elevated { get; set; } = true;
 
         [Parameter]
@@ -58,7 +58,6 @@ namespace Chocolatey.PowerShell.Commands
             {
                 Statements = string.Join(" ", Statements ?? Array.Empty<string>()),
                 ExeToRun = ExeToRun,
-                RequireElevation = Elevated.IsPresent,
                 Minimized = Minimized,
                 NoSleep = NoSleep,
                 ValidExitCodes = ValidExitCodes,

@@ -51,26 +51,15 @@
         BeforeAll {
             $markerPath = Join-Path $TestDrive 'not-elevated.txt'
 
-            $caught = $null
-            try {
-                Start-ChocolateyProcess -Statements "/c echo ran> `"$markerPath`"" -ExeToRun $cmd
-            }
-            catch {
-                $caught = $_
-            }
+            $result = Start-ChocolateyProcess -Statements "/c echo ran> `"$markerPath`"" -ExeToRun $cmd
         }
 
-        It 'Throws a terminating error' {
-            $caught | Should -Not -BeNullOrEmpty
-            $caught.Exception | Should -BeOfType [System.UnauthorizedAccessException]
+        It 'Runs the process' {
+            $markerPath | Should -Exist
         }
 
-        It 'Uses the error id for a process that is not elevated' {
-            $caught.FullyQualifiedErrorId | Should -Match '^StartChocolateyProcessCommandError\.NotElevated,'
-        }
-
-        It 'Does not run the process' {
-            $markerPath | Should -Not -Exist
+        It 'Returns the exit code' {
+            $result | Should -Be 0
         }
     }
 
@@ -82,7 +71,7 @@ Start-ChocolateyProcess -Statements '/c exit 0' -ExeToRun '$cmd' -Elevated:`$fal
         }
 
         It 'Warns that -Elevated is obsolete' {
-            $result.Output | Should -Contain "WARNING: Parameter 'Elevated' is obsolete. To check elevation, use Assert-ChocolateyElevation. The -Elevated parameter will be removed in Chocolatey CLI v3.0."
+            $result.Output | Should -Contain "WARNING: Parameter 'Elevated' is obsolete. The -Elevated parameter has no effect and will be removed in Chocolatey CLI v3.0. To require administrative rights, call Assert-ChocolateyElevation first."
         }
 
         It 'Runs the process' {
@@ -90,19 +79,13 @@ Start-ChocolateyProcess -Statements '/c exit 0' -ExeToRun '$cmd' -Elevated:`$fal
         }
     }
 
-    Context 'Keeping the elevation check with -Elevated without administrative rights' -Skip:$isAdmin {
+    Context 'Passing -Elevated without administrative rights' -Skip:$isAdmin {
         BeforeAll {
-            $caught = $null
-            try {
-                Start-ChocolateyProcess -Statements '/c exit 0' -ExeToRun $cmd -Elevated 3> $null
-            }
-            catch {
-                $caught = $_
-            }
+            $result = Start-ChocolateyProcess -Statements '/c exit 0' -ExeToRun $cmd -Elevated 3> $null
         }
 
-        It 'Throws the error for a process that is not elevated' {
-            $caught.FullyQualifiedErrorId | Should -Match '^StartChocolateyProcessCommandError\.NotElevated,'
+        It 'Runs the process' {
+            $result | Should -Be 0
         }
     }
 

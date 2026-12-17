@@ -47,7 +47,7 @@ namespace Chocolatey.PowerShell.Helpers
         /// <summary>
         /// Whether to assert that the current process is elevated before running the process.
         /// </summary>
-        public bool RequireElevation { get; set; } = true;
+        public bool RequireElevation { get; set; }
 
         /// <summary>
         /// Whether to start the process with a minimized window.
