@@ -44,6 +44,7 @@ namespace Chocolatey.PowerShell.Shared
             { "Remove-BinFile", "Remove-ChocolateyShim" },
             { "Uninstall-BinFile", "Remove-ChocolateyShim" },
             { "Start-ChocolateyProcessAsAdmin", "Start-ChocolateyProcess" },
+            { "Install-ChocolateyInstallPackage", "Start-ChocolateyInstaller" },
         };
 
         // Place any extra guidance for a deprecated command name in this dictionary to have it added to the end of the
