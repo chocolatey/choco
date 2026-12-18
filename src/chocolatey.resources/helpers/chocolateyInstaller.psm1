@@ -155,6 +155,8 @@ Set-Alias -Name 'Remove-BinFile' -Value 'Remove-ChocolateyShim'
 Set-Alias -Name 'Uninstall-BinFile' -Value 'Remove-ChocolateyShim'
 Set-Alias -Name 'Get-ProcessorBits' -Value 'Get-OSArchitectureWidth'
 Set-Alias -Name 'Get-OSBitness' -Value 'Get-OSArchitectureWidth'
+Set-Alias -Name 'Invoke-ChocolateyProcess' -Value 'Start-ChocolateyProcess'
+Set-Alias -Name 'Start-ChocolateyProcessAsAdmin' -Value 'Start-ChocolateyProcess'
 
 # Exercise caution and test _thoroughly_ with AND without the licensed extension installed
 # when making any changes here. And make sure to update this comment if needed when any

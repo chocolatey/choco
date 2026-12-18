@@ -117,19 +117,12 @@ namespace Chocolatey.PowerShell.Helpers
                 pathEntries.Add(pathEntry);
                 var newPath = GetPathString(pathEntries);
 
-                void updatePath()
-                {
-                    EnvironmentHelper.SetVariable(cmdlet, SystemVariables.Path, scope, newPath);
-                }
-
                 if (scope == EnvironmentVariableTarget.Machine)
                 {
-                    Elevation.RunElevated(cmdlet, updatePath, $"Install-ChocolateyPath -PathToInstall '{pathEntry}' -PathType {scope}");
+                    Elevation.Assert();
                 }
-                else
-                {
-                    updatePath();
-                }
+
+                EnvironmentHelper.SetVariable(cmdlet, SystemVariables.Path, scope, newPath);
             }
         }
 
@@ -150,19 +143,12 @@ namespace Chocolatey.PowerShell.Helpers
                 pathEntries.RemoveAt(removeIndex);
                 var newPath = GetPathString(pathEntries);
 
-                void updatePath()
-                {
-                    EnvironmentHelper.SetVariable(cmdlet, SystemVariables.Path, scope, newPath);
-                }
-
                 if (scope == EnvironmentVariableTarget.Machine)
                 {
-                    Elevation.RunElevated(cmdlet, updatePath, $"Uninstall-ChocolateyPath -PathToInstall '{pathEntry}' -PathType {scope}");
+                    Elevation.Assert();
                 }
-                else
-                {
-                    updatePath();
-                }
+
+                EnvironmentHelper.SetVariable(cmdlet, SystemVariables.Path, scope, newPath);
             }
         }
 

@@ -46,19 +46,19 @@ namespace Chocolatey.PowerShell.Commands
                 WriteDebug($"Setting '{Name}' variable to scope '{Scope}' redirected to '{targetScope}'.");
             }
 
-            void setVariable()
-            {
-                EnvironmentHelper.SetVariable(this, Name, targetScope, Value);
-            }
-
             if (targetScope == EnvironmentVariableTarget.Machine)
             {
-                Elevation.RunElevated(this, setVariable, $"Install-ChocolateyEnvironmentVariable -Name '{Name}' -Value '{Value}' -Scope {targetScope}");
+                try
+                {
+                    Elevation.Assert();
+                }
+                catch (UnauthorizedAccessException error)
+                {
+                    ThrowNotElevatedError(error);
+                }
             }
-            else
-            {
-                setVariable();
-            }
+
+            EnvironmentHelper.SetVariable(this, Name, targetScope, Value);
 
             if (targetScope != EnvironmentVariableTarget.Process)
             {

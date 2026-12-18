@@ -42,19 +42,19 @@ namespace Chocolatey.PowerShell.Commands
                 WriteDebug($"Removing '{Name}' variable from scope '{Scope}' redirected to '{targetScope}'.");
             }
 
-            void removeVariable()
-            {
-                EnvironmentHelper.SetVariable(this, Name, targetScope, value: null);
-            }
-
             if (targetScope == EnvironmentVariableTarget.Machine)
             {
-                Elevation.RunElevated(this, removeVariable, $"Uninstall-ChocolateyEnvironmentVariable -Name '{Name}' -Scope {targetScope}");
+                try
+                {
+                    Elevation.Assert();
+                }
+                catch (UnauthorizedAccessException error)
+                {
+                    ThrowNotElevatedError(error);
+                }
             }
-            else
-            {
-                removeVariable();
-            }
+
+            EnvironmentHelper.SetVariable(this, Name, targetScope, value: null);
 
             if (targetScope != EnvironmentVariableTarget.Process)
             {

@@ -43,6 +43,14 @@ namespace Chocolatey.PowerShell.Shared
             { "Install-BinFile", "New-ChocolateyShim" },
             { "Remove-BinFile", "Remove-ChocolateyShim" },
             { "Uninstall-BinFile", "Remove-ChocolateyShim" },
+            { "Start-ChocolateyProcessAsAdmin", "Start-ChocolateyProcess" },
+        };
+
+        // Place any extra guidance for a deprecated command name in this dictionary to have it added to the end of the
+        // deprecation warning for that name.
+        private readonly Dictionary<string, string> _deprecatedCommandNotes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "Start-ChocolateyProcessAsAdmin", "To check for administrative rights, use 'Assert-ChocolateyElevation' instead of 'Start-ChocolateyProcess'." },
         };
 
         // These members are used to coordinate use of StopProcessing()
@@ -106,10 +114,29 @@ namespace Chocolatey.PowerShell.Shared
             if (_deprecatedCommandNames.TryGetValue(MyInvocation.InvocationName, out var replacement))
             {
                 var message = string.IsNullOrEmpty(replacement)
-                    ? $"The command '{MyInvocation.InvocationName}' is deprecated and will be removed in a future version"
+                    ? $"The command '{MyInvocation.InvocationName}' is deprecated and will be removed in a future version."
                     : $"The '{MyInvocation.InvocationName}' alias is deprecated and will be removed in a future version. Use '{replacement}' to ensure compatibility with future versions of Chocolatey.";
+
+                if (_deprecatedCommandNotes.TryGetValue(MyInvocation.InvocationName, out var note))
+                {
+                    message += " " + note;
+                }
+
                 WriteWarning(message);
             }
+        }
+
+        /// <summary>
+        /// Reports that the current process is not elevated as a terminating error.
+        /// </summary>
+        /// <param name="error">The exception thrown when the elevation was asserted.</param>
+        protected void ThrowNotElevatedError(UnauthorizedAccessException error)
+        {
+            ThrowTerminatingError(new ErrorRecord(
+                error,
+                $"{ErrorId}.NotElevated",
+                ErrorCategory.PermissionDenied,
+                targetObject: null));
         }
 
         protected sealed override void BeginProcessing()

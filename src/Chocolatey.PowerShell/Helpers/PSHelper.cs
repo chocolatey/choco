@@ -333,6 +333,18 @@ namespace Chocolatey.PowerShell.Helpers
         }
 
         /// <summary>
+        /// Gets the current file system location of the active PowerShell session, or null if the current
+        /// location is not available. Similar to <c>Get-Location</c>, but returns the ProviderPath as a
+        /// string rather than the <see cref="PathInfo"/> object
+        /// </summary>
+        /// <param name="cmdlet">The cmdlet context.</param>
+        /// <returns>The current filesystem location path, or null.</returns>
+        public static string GetCurrentLocation(PSCmdlet cmdlet)
+        {
+            return cmdlet.SessionState.Path.CurrentFileSystemLocation?.ProviderPath;
+        }
+
+        /// <summary>
         /// Gets the current PowerShell version of the running PowerShell assemblies.
         /// Equivalent to <c>$PSVersionTable.PSVersion</c>.
         /// </summary>

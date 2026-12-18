@@ -35,7 +35,14 @@ namespace Chocolatey.PowerShell.Commands
 
         protected override void End()
         {
-            Paths.UninstallPathEntry(this, Path, PathType);
+            try
+            {
+                Paths.UninstallPathEntry(this, Path, PathType);
+            }
+            catch (UnauthorizedAccessException error)
+            {
+                ThrowNotElevatedError(error);
+            }
         }
     }
 }
