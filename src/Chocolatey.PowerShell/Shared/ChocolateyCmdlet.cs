@@ -73,6 +73,18 @@ namespace Chocolatey.PowerShell.Shared
         }
 
         /// <summary>
+        /// Convenience accessor for <see cref="InvocationInfo.BoundParameters" />, the bound parameters for the
+        /// cmdlet call.
+        /// </summary>
+        protected Dictionary<string, object> BoundParameters
+        {
+            get
+            {
+                return MyInvocation.BoundParameters;
+            }
+        }
+
+        /// <summary>
         /// The canonical error ID for the command to assist with traceability.
         /// For more specific error IDs where needed, use <c>"{ErrorId}.EventName"</c>.
         /// </summary>
@@ -148,7 +160,7 @@ namespace Chocolatey.PowerShell.Shared
         }
 
         /// <summary>
-        /// Override this method to define the cmdlet's begin {} block behaviour.
+        /// Override this method to define the cmdlet's <c>begin {}</c> block behaviour.
         /// Note that parameters that are defined as ValueFromPipeline or ValueFromPipelineByPropertyName
         /// will not be available for the duration of this method.
         /// </summary>
@@ -162,7 +174,7 @@ namespace Chocolatey.PowerShell.Shared
         }
 
         /// <summary>
-        /// Override this method to define the cmdlet's process {} block behaviour.
+        /// Override this method to define the cmdlet's <c>process {}</c> block behaviour.
         /// This is called once for every item the cmdlet receives to a pipeline parameter, or only once if the value is supplied directly.
         /// Parameters that are defined as ValueFromPipeline or ValueFromPipelineByPropertyName will be available during this method call.
         /// </summary>
@@ -177,7 +189,7 @@ namespace Chocolatey.PowerShell.Shared
         }
 
         /// <summary>
-        /// Override this method to define the cmdlet's end {} block behaviour.
+        /// Override this method to define the cmdlet's <c>end {}</c> block behaviour.
         /// Note that parameters that are defined as ValueFromPipeline or ValueFromPipelineByPropertyName
         /// may not be available or have complete data during this method call.
         /// </summary>
@@ -223,11 +235,20 @@ namespace Chocolatey.PowerShell.Shared
         {
         }
 
+        /// <summary>
+        /// Write a message directly to the host console, bypassing any output streams.
+        /// </summary>
+        /// <param name="message">The message to be written to the host console.</param>
         protected void WriteHost(string message)
         {
             PSHelper.WriteHost(this, message);
         }
 
+        /// <summary>
+        /// Write an object to the pipeline, enumerating its contents.
+        /// Use <see cref="Cmdlet.WriteObject(object, bool)"/> to disable enumerating collections.
+        /// </summary>
+        /// <param name="value">The value(s) to write to the output pipeline.</param>
         protected new void WriteObject(object value)
         {
             PSHelper.WriteObject(this, value);
