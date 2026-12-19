@@ -1,0 +1,69 @@
+﻿// Copyright © 2017 - 2026 Chocolatey Software, Inc
+// Copyright © 2011 - 2017 RealDimensions Software, LLC
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+//
+// You may obtain a copy of the License at
+//
+// 	http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+using System;
+using System.Management.Automation;
+using Chocolatey.PowerShell.Helpers;
+using Chocolatey.PowerShell.Shared;
+
+namespace Chocolatey.PowerShell.Commands
+{
+    [Cmdlet(VerbsLifecycle.Install, "ChocolateyEnvironmentVariable", SupportsShouldProcess = true, ConfirmImpact = ConfirmImpact.Medium)]
+    [OutputType(typeof(void))]
+    public class InstallChocolateyEnvironmentVariableCommand : ChocolateyCmdlet
+    {
+        [Parameter(Mandatory = true, Position = 0)]
+        [Alias("VariableName")]
+        public string Name { get; set; }
+
+        [Parameter(Position = 1)]
+        [Alias("VariableValue")]
+        public string Value { get; set; }
+
+        [Parameter(Position = 2)]
+        [Alias("VariableType")]
+        public EnvironmentVariableTarget Scope { get; set; } = EnvironmentVariableTarget.User;
+
+        protected override void End()
+        {
+            var targetScope = EnvironmentHelper.ResolveVariableScope(Scope, ProcessInformation.IsElevated());
+
+            if (targetScope != Scope)
+            {
+                WriteDebug($"Setting '{Name}' variable to scope '{Scope}' redirected to '{targetScope}'.");
+            }
+
+            if (targetScope == EnvironmentVariableTarget.Machine)
+            {
+                try
+                {
+                    Elevation.Assert();
+                }
+                catch (UnauthorizedAccessException error)
+                {
+                    ThrowNotElevatedError(error);
+                }
+            }
+
+            EnvironmentHelper.SetVariable(this, Name, targetScope, Value);
+
+            if (targetScope != EnvironmentVariableTarget.Process)
+            {
+                EnvironmentHelper.SetVariable(this, Name, EnvironmentVariableTarget.Process, Value);
+            }
+        }
+    }
+}

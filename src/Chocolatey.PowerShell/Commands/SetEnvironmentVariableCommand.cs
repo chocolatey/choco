@@ -23,6 +23,7 @@ namespace Chocolatey.PowerShell.Commands
 {
     [Cmdlet(VerbsCommon.Set, "EnvironmentVariable", SupportsShouldProcess = true, ConfirmImpact = ConfirmImpact.Medium)]
     [OutputType(typeof(void))]
+    [Obsolete("Use Install-/Uninstall-ChocolateyEnvironmentVariable instead. This command is no longer supported and will be removed in Chocolatey CLI v3.0.")]
     public sealed class SetEnvironmentVariableCommand : ChocolateyCmdlet
     {
         [Parameter(Mandatory = true, Position = 0)]

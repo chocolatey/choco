@@ -52,17 +52,18 @@ $currentAssemblies = [System.AppDomain]::CurrentDomain.GetAssemblies()
 $chocolateyCmdlets = @{}
 
 $dllPath = "$helpersPath\Chocolatey.PowerShell.dll"
-if (Test-Path $dllPath) { 
+if (Test-Path $dllPath) {
     # Try to import from already-loaded assembly, otherwise fallback to importing from dll
     $cmdletsAssembly = $currentAssemblies |
         Where-Object { $_.GetName().Name -eq 'Chocolatey.PowerShell' } |
         Select-Object -First 1
 
+    # Imported globally so that any module-qualified aliases can be resolved from package scripts.
     if ($cmdletsAssembly) {
-        Import-Module $cmdletsAssembly.Location -Force
+        Import-Module $cmdletsAssembly.Location -Force -Global
     }
     else {
-        Import-Module $dllPath
+        Import-Module $dllPath -Global
     }
 
     # Cache module commands for helping resolve lookups
@@ -80,6 +81,14 @@ if (Test-Path $dllPath) {
         Remove-Item -Path $dllOldPath -Force -ErrorAction SilentlyContinue
     }
 }
+
+# This alias ensures that extensions can't accidentally override this core cmdlet.
+Set-Alias -Name 'Get-PackageParameters' -Value 'Get-PackageParametersBuiltIn' -Scope Global
+
+# Extensions may provide their own Get-ChocolateyWebFile, so this alias is set globally before they're loaded,
+# and isn't exported by this module. An alias exported by this module would replace the extension's.
+Set-Alias -Name 'Get-ChocolateyWebFile' -Value 'Save-ChocolateyWebFile' -Scope Global
+Set-Alias -Name 'Install-ChocolateyInstallPackage' -Value 'Start-ChocolateyInstaller' -Scope Global
 
 # Export built-in functions prior to loading extensions so that
 # extension-specific loading behavior can be used based on built-in
@@ -115,7 +124,7 @@ if (Test-Path $extensionsPath) {
 
             # Store commands from licensed module, stripping any 'Cmdlet' suffix from the command name
             $chocolateyCmdlets.Licensed = @( (Get-Module chocolatey.licensed).ExportedCmdlets.Keys | ForEach-Object { $_ -replace "Cmdlet$" } )
-            
+
             Write-Debug "Cmdlets exported from chocolatey.licensed"
             $chocolateyCmdlets.Licensed | Write-Debug
         }
@@ -133,6 +142,23 @@ if (Test-Path $extensionsPath) {
             Import-Module $_
         }
 }
+
+# This helps ensure that the builtin command is always available, as it is a core command needed for
+# many package installations.
+Set-Alias -Name 'Get-PackageParametersBuiltIn' -Value 'Chocolatey.PowerShell\Get-PackageParameters'
+
+# These aliases will take precedence over extension-provided ones as they are applied after importing extensions.
+Set-Alias -Name 'Get-CheckSumValid' -Value 'Assert-ValidChecksum'
+Set-Alias -Name 'Generate-BinFile' -Value 'New-ChocolateyShim'
+Set-Alias -Name 'Add-BinFile' -Value 'New-ChocolateyShim'
+Set-Alias -Name 'Install-BinFile' -Value 'New-ChocolateyShim'
+Set-Alias -Name 'Remove-BinFile' -Value 'Remove-ChocolateyShim'
+Set-Alias -Name 'Uninstall-BinFile' -Value 'Remove-ChocolateyShim'
+Set-Alias -Name 'Get-ProcessorBits' -Value 'Get-OSArchitectureWidth'
+Set-Alias -Name 'Get-OSBitness' -Value 'Get-OSArchitectureWidth'
+Set-Alias -Name 'Invoke-ChocolateyProcess' -Value 'Start-ChocolateyProcess'
+Set-Alias -Name 'Start-ChocolateyProcessAsAdmin' -Value 'Start-ChocolateyProcess'
+Set-Alias -Name 'Get-ChocolateyUnzip' -Value 'Expand-ChocolateyArchive'
 
 # Exercise caution and test _thoroughly_ with AND without the licensed extension installed
 # when making any changes here. And make sure to update this comment if needed when any
