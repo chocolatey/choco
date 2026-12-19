@@ -149,8 +149,9 @@
     Context 'Downloading text instead of a file' {
         BeforeAll {
             $textTarget = Join-Path $powerShellLocation 'page.html'
+            # The warning that the command is obsolete is checked in Obsolete-Commands.Tests.ps1.
             $warnings = Get-WebFile -Url "$($server.Url)/text" -FileName $textTarget -Quiet 3>&1 6>$null |
-                Where-Object { $_ -is [System.Management.Automation.WarningRecord] }
+                Where-Object { $_ -is [System.Management.Automation.WarningRecord] -and $_.Message -notlike "The command 'Get-WebFile' is obsolete.*" }
             $checkFileWritten = Test-Path -LiteralPath "$textTarget.istext"
         }
 

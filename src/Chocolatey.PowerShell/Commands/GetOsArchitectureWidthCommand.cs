@@ -13,13 +13,15 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-using System.Management.Automation;
 using Chocolatey.PowerShell.Helpers;
 using Chocolatey.PowerShell.Shared;
+using System;
+using System.Management.Automation;
 
 namespace Chocolatey.PowerShell.Commands
 {
     [Cmdlet(VerbsCommon.Get, "OSArchitectureWidth")]
+    [Obsolete("This command is no longer supported and will be removed in Chocolatey CLI v3.0.")]
     public class GetOsArchitectureWidthCommand : ChocolateyCmdlet
     {
         [Parameter(Position = 0)]

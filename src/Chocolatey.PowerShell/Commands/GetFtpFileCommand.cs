@@ -20,6 +20,7 @@ using Chocolatey.PowerShell.Shared;
 namespace Chocolatey.PowerShell.Commands
 {
     [Cmdlet(VerbsCommon.Get, "FtpFile")]
+    [Obsolete("Use Get-ChocolateyWebFile instead. This command is no longer supported and will be removed in Chocolatey CLI v3.0.")]
     public class GetFtpFileCommand : WebHelperCmdlet
     {
         [Parameter(Position = 0, Mandatory = true)]

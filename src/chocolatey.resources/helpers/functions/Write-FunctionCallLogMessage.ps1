@@ -46,6 +46,7 @@ Allows splatting with arguments that do not apply. Do not use directly.
 Write-FunctionCallLogMessage -Invocation $MyInvocation -Parameters $PSBoundParameters
 
 #>
+    [Obsolete("This function is not intended for use by packages and will be removed in Chocolatey CLI v3.0.")]
     param (
         $invocation,
         $parameters,
