@@ -64,7 +64,8 @@ namespace Chocolatey.PowerShell.Commands
         {
             var scriptPath = PSHelper.GetUnresolvedPath(this, Path);
 
-            if (!string.IsNullOrEmpty(Url) || !string.IsNullOrEmpty(Url64Bit))
+            if ((!string.IsNullOrEmpty(Url) || !string.IsNullOrEmpty(Url64Bit))
+                && ShouldProcess(scriptPath, "Download script"))
             {
                 var options = new ChocolateyWebFileOptions
                 {

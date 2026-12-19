@@ -54,7 +54,8 @@ namespace Chocolatey.PowerShell.Tests.Helpers
 
             [InlineData(@"C:\Tools\scripts\Install-WindowsImage.ps1", @"C:\Tools\scripts\Install-WindowsImage.ps1")]
             [InlineData(@"C:\Tools\it's here\Command.ps1", @"C:\Tools\it''s here\Command.ps1")]
-            [InlineData("C:\\Tools\\it\u2019s here\\Command.ps1", "C:\\Tools\\it\u2019\u2019s here\\Command.ps1")]
+            [InlineData("C:\\Tools\\it\u2019s here\\Command.ps1", @"C:\Tools\it?s here\Command.ps1")]
+            [InlineData("C:\\Users\\J\u00fcrgen\\Command.ps1", @"C:\Users\J?rgen\Command.ps1")]
             [InlineData(@"C:\Tools\100%\Command.ps1", @"C:\Tools\100%%\Command.ps1")]
             [InlineData(@"C:\Tools\%PATH%\Command.ps1", @"C:\Tools\%%PATH%%\Command.ps1")]
             [InlineData(@"C:\Tools\'50%'\Command.ps1", @"C:\Tools\''50%%''\Command.ps1")]

@@ -78,13 +78,19 @@ namespace Chocolatey.PowerShell.Helpers
         }
 
         /// <summary>
-        /// Gets the content of the batch file that runs the script.
+        /// Gets the content of the batch file that runs the script. The batch file is written as ASCII, so any
+        /// character in the path that ASCII cannot represent is replaced with <c>?</c>, which PowerShell then
+        /// matches as a wildcard.
         /// </summary>
         /// <param name="scriptPath">The full path to the PowerShell script.</param>
         internal static string GetBatchFileContent(string scriptPath)
         {
+            // Escape the path as it will be written, so that a typographic single quote, which becomes a single ?,
+            // is not doubled to ??.
+            var asciiPath = Encoding.ASCII.GetString(Encoding.ASCII.GetBytes(scriptPath));
+
             // The path goes in a single-quoted PowerShell string, inside a batch file where % starts a variable.
-            var escapedPath = PSHelper.EscapeSingleQuotedStringContent(scriptPath).Replace("%", "%%");
+            var escapedPath = PSHelper.EscapeSingleQuotedStringContent(asciiPath).Replace("%", "%%");
 
             return $@"@echo off
 powershell -NoProfile -ExecutionPolicy unrestricted -Command ""& '{escapedPath}'  %*""

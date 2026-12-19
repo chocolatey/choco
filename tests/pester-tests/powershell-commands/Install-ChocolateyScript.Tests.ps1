@@ -90,6 +90,39 @@
         }
     }
 
+    Context 'Running with -WhatIf and a URL' {
+        BeforeAll {
+            $scriptPath = Join-Path $TestDrive 'whatif-download\ChocolateyPesterWhatIfDownloadedCommand.ps1'
+            $batchPath = Join-Path $binPath 'ChocolateyPesterWhatIfDownloadedCommand.bat'
+            $createdBatchFiles.Add($batchPath)
+            $url = "$($server.Url)/ChocolateyPesterDownloadedCommand.ps1"
+
+            $preamble = [scriptblock]::Create("Import-Module '$modulePath'")
+            $result = Get-WhatIfResult -Preamble $preamble -Command ([scriptblock]::Create(
+                "try { Install-ChocolateyScript -PackageName 'package' -Path '$scriptPath' -Url '$url' -Checksum '$scriptChecksum' -ChecksumType sha256 -WhatIf } catch { 'Error: ' + `$_ }"
+            ))
+        }
+
+        It 'Says it would download the script and create the batch file' {
+            $result.WhatIf | Should -BeExactly @(
+                "What if: Performing the operation `"Download script`" on target `"$scriptPath`"."
+                "What if: Performing the operation `"Create batch file to run '$scriptPath'`" on target `"$batchPath`"."
+            )
+        }
+
+        It 'Does not report an error' {
+            $result.Output | Where-Object { $_ -like 'Error:*' } | Should -BeNullOrEmpty
+        }
+
+        It 'Does not download the script' {
+            Split-Path -Path $scriptPath -Parent | Should -Not -Exist
+        }
+
+        It 'Does not create the batch file' {
+            $batchPath | Should -Not -Exist
+        }
+    }
+
     Context 'Installing a script from the package' {
         BeforeAll {
             $scriptPath = Join-Path $TestDrive 'ChocolateyPesterLocalCommand.ps1'
@@ -180,6 +213,32 @@ Install-ChocolateyScript -PackageName 'package' -Path '$scriptPath' | ForEach-Ob
 
         It 'Escapes the single quote and percent sign in the batch file' {
             [System.IO.File]::ReadAllText($batchPath) | Should -BeExactly (Get-ExpectedBatchContent $scriptPath)
+        }
+
+        It 'Runs the script when called from PowerShell' {
+            & $batchPath one two | Should -Be 'Script ran with [one] [two]'
+        }
+
+        It 'Runs the script when called from cmd' {
+            cmd.exe /c "`"$batchPath`" one two" | Should -Be 'Script ran with [one] [two]'
+        }
+    }
+
+    Context 'Installing a script from a path with characters that ASCII cannot represent' {
+        BeforeAll {
+            # A u with diaeresis, and a typographic single quote which PowerShell treats as a quote.
+            $scriptFolder = Join-Path $TestDrive "J$([char]0x00FC)rgen$([char]0x2019)s"
+            New-Item -ItemType Directory -Path $scriptFolder | Out-Null
+            $scriptPath = Join-Path $scriptFolder 'ChocolateyPesterUnicodeCommand.ps1'
+            Set-Content -LiteralPath $scriptPath -Value $scriptContent
+            $batchPath = Join-Path $binPath 'ChocolateyPesterUnicodeCommand.bat'
+            $createdBatchFiles.Add($batchPath)
+
+            Install-ChocolateyScript -PackageName 'package' -Path $scriptPath 6> $null
+        }
+
+        It 'Writes each of those characters as a single question mark' {
+            [System.IO.File]::ReadAllText($batchPath) | Should -BeExactly (Get-ExpectedBatchContent ($scriptPath -replace '[^\x00-\x7F]', '?'))
         }
 
         It 'Runs the script when called from PowerShell' {
