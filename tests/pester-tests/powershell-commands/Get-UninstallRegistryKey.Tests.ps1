@@ -22,11 +22,15 @@
     }
 
     AfterAll {
-        Remove-Item -Path $testKey, $emptyKey -Recurse -Force -ErrorAction SilentlyContinue
+        foreach ($key in $testKey, $emptyKey) {
+            if (Test-Path -Path $key) {
+                Remove-Item -Path $key -Recurse -Force
+            }
+        }
     }
 
     It 'Is a cmdlet' {
-        (Get-Command Get-UninstallRegistryKey).CommandType | Should -Be 'Cmdlet'
+        (Get-Command Get-UninstallRegistryKey -CommandType Cmdlet -ErrorAction Stop).CommandType | Should -Be 'Cmdlet'
     }
 
     It 'Finds a key by its display name' {
@@ -89,5 +93,27 @@
 
     It 'Fails for a name that is not a valid wildcard pattern' {
         { Get-UninstallRegistryKey -SoftwareName 'Foo[' 3> $null } | Should -Throw -ErrorId 'GetUninstallRegistryKeyCommandError.InvalidPattern,*'
+    }
+
+    Context 'Overrides' {
+        AfterEach {
+            if (Test-Path -Path Function:\Get-UninstallRegistryKey) {
+                Remove-Item -Path Function:\Get-UninstallRegistryKey
+            }
+        }
+
+        It 'Still reaches the command when a function of the same name is defined' {
+            function global:Get-UninstallRegistryKey { 'the function from an extension' }
+
+            @(Get-UninstallRegistryKey -SoftwareName $displayName).PSChildName | Should -Be @($keyName)
+        }
+
+        It 'Still reaches the command from inside a script when a function of the same name is defined' {
+            function global:Get-UninstallRegistryKey { 'the function from an extension' }
+            $script = Join-Path $TestDrive 'package-script.ps1'
+            Set-Content -Path $script -Value '@(Get-UninstallRegistryKey -SoftwareName $args[0]).PSChildName'
+
+            & $script $displayName | Should -Be @($keyName)
+        }
     }
 }
