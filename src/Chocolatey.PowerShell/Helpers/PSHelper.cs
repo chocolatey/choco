@@ -314,6 +314,19 @@ namespace Chocolatey.PowerShell.Helpers
         }
 
         /// <summary>
+        /// Removes the item at the given <paramref name="path"/>, which is taken literally rather than as a wildcard pattern.
+        /// Equivalent to <c>Remove-Item -LiteralPath</c>.
+        /// </summary>
+        /// <param name="cmdlet">The cmdlet calling the method.</param>
+        /// <param name="path">The path of the item to remove.</param>
+        /// <param name="recurse">Whether to remove the contents of a container item.</param>
+        /// <param name="force">Whether to remove items that cannot otherwise be changed, such as hidden or read-only files.</param>
+        public static void RemoveItem(PSCmdlet cmdlet, string path, bool recurse, bool force)
+        {
+            cmdlet.InvokeProvider.Item.Remove(new[] { path }, recurse, force, literalPath: true);
+        }
+
+        /// <summary>
         /// Copies the target file to the destination, resolving paths according to PowerShell's path resolution behaviour.
         /// </summary>
         /// <param name="cmdlet">The cmdlet calling the method.</param>
