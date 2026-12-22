@@ -170,6 +170,83 @@ namespace Chocolatey.PowerShell.Helpers
         }
 
         /// <summary>
+        /// Gets the error record for an exception thrown by <see cref="ExtractFiles"/>.
+        /// </summary>
+        /// <param name="error">The exception thrown while extracting the archive.</param>
+        /// <param name="errorId">The error ID of the calling command, which is prefixed to the error ID of the record.</param>
+        /// <param name="target">The path of the archive being extracted.</param>
+        /// <returns>The error record.</returns>
+        public static ErrorRecord GetErrorRecord(Exception error, string errorId, string target)
+        {
+            switch (error)
+            {
+                case FileNotFoundException _:
+                    return new ErrorRecord(error, $"{errorId}.FileNotFound", ErrorCategory.ObjectNotFound, target);
+
+                case InvalidOperationException _:
+                    return new ErrorRecord(error, $"{errorId}.ApplicationMissing", ErrorCategory.InvalidOperation, targetObject: null);
+
+                case NotSupportedException _:
+                    return new ErrorRecord(error, $"{errorId}.UnsupportedArchitecture", ErrorCategory.NotImplemented, target);
+
+                case SevenZipException _:
+                    return new ErrorRecord(error, $"{errorId}.ExtractionFailed", ErrorCategory.InvalidResult, target);
+
+                default:
+                    return new ErrorRecord(error, $"{errorId}.Unknown", ErrorCategory.NotSpecified, target);
+            }
+        }
+
+        /// <summary>
+        /// Finds the log of the files that <see cref="ExtractFiles"/> extracted from an archive, in the folder of the package.
+        /// </summary>
+        /// <param name="cmdlet">The cmdlet calling the method.</param>
+        /// <param name="packageFolder">The folder of the package that extracted the archive.</param>
+        /// <param name="zipFileName">The file name of the archive.</param>
+        /// <returns>The path of the log, or <c>null</c> if there is no log.</returns>
+        public static string FindExtractionLog(PSCmdlet cmdlet, string packageFolder, string zipFileName)
+        {
+            var basePath = PSHelper.CombinePaths(cmdlet, packageFolder, zipFileName);
+
+            // Logs written by older versions of Chocolatey CLI may use the second name.
+            foreach (var logPath in new[] { basePath + "Install.txt", basePath + ".txt" })
+            {
+                if (File.Exists(PSHelper.GetUnresolvedPath(cmdlet, logPath)))
+                {
+                    return logPath;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Removes the files and folders listed in an extraction log, one per line. Each path is taken literally, not as a
+        /// wildcard pattern. An item that cannot be removed is skipped, so that the remaining items are still removed.
+        /// </summary>
+        /// <param name="cmdlet">The cmdlet calling the method.</param>
+        /// <param name="logPath">The path of the extraction log.</param>
+        public static void RemoveExtractedFiles(PSCmdlet cmdlet, string logPath)
+        {
+            foreach (var item in File.ReadAllLines(PSHelper.GetUnresolvedPath(cmdlet, logPath)))
+            {
+                if (string.IsNullOrWhiteSpace(item))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    PSHelper.RemoveItem(cmdlet, item, recurse: true, force: true);
+                }
+                catch (Exception error) when (!(error is PipelineStoppedException))
+                {
+                    cmdlet.WriteDebug($"Unable to remove '{item}': {error.Message}");
+                }
+            }
+        }
+
+        /// <summary>
         /// Use builtin zip archive methods to extract files.
         /// </summary>
         /// <param name="path">The path to the archive to extract.</param>

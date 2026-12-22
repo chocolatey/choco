@@ -17,7 +17,6 @@
 using Chocolatey.PowerShell.Helpers;
 using Chocolatey.PowerShell.Shared;
 using System;
-using System.IO;
 using System.Management.Automation;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -65,45 +64,9 @@ namespace Chocolatey.PowerShell.Commands
 
                 WriteObject(Destination);
             }
-            catch (FileNotFoundException error)
-            {
-                ThrowTerminatingError(new ErrorRecord(
-                    error,
-                    $"{ErrorId}.FileNotFound",
-                    ErrorCategory.ObjectNotFound,
-                    string.IsNullOrEmpty(Path) ? Path64 : Path));
-            }
-            catch (InvalidOperationException error)
-            {
-                ThrowTerminatingError(new ErrorRecord(
-                    error,
-                    $"{ErrorId}.ApplicationMissing",
-                    ErrorCategory.InvalidOperation,
-                    targetObject: null));
-            }
-            catch (NotSupportedException error)
-            {
-                ThrowTerminatingError(new ErrorRecord(
-                    error,
-                    $"{ErrorId}.UnsupportedArchitecture",
-                    ErrorCategory.NotImplemented,
-                    string.IsNullOrEmpty(Path) ? Path64 : Path));
-            }
-            catch (SevenZipException error)
-            {
-                ThrowTerminatingError(new ErrorRecord(
-                    error,
-                    $"{ErrorId}.ExtractionFailed",
-                    ErrorCategory.InvalidResult,
-                    string.IsNullOrEmpty(Path) ? Path64 : Path));
-            }
             catch (Exception error)
             {
-                ThrowTerminatingError(new ErrorRecord(
-                    error,
-                    $"{ErrorId}.Unknown",
-                    ErrorCategory.NotSpecified,
-                    string.IsNullOrEmpty(Path) ? Path64 : Path));
+                ThrowTerminatingError(ExtractArchiveHelper.GetErrorRecord(error, ErrorId, string.IsNullOrEmpty(Path) ? Path64 : Path));
             }
         }
     }
