@@ -26,8 +26,8 @@ namespace Chocolatey.PowerShell.Commands
     public class GetUninstallRegistryKeyCommand : ChocolateyCmdlet
     {
         [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true)]
-        // We should use this once we update our System.Management.Automation reference dll
-        // to a version that ships it (Definitely v5.1, possibly v3 or v4, needs to be checked.)
+        // The System.Management.Automation reference in lib\PowerShell (version 1.0.0.0) has no
+        // SupportsWildcardsAttribute. Add it once that reference is updated.
         // [SupportsWildcards]
         public string SoftwareName { get; set; }
 
