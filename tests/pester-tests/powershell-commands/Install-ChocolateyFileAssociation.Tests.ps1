@@ -175,7 +175,9 @@
         }
 
         AfterAll {
-            Remove-Item -Path Env:\ChocolateyPesterToolDir -ErrorAction SilentlyContinue
+            if (Test-Path -Path Env:\ChocolateyPesterToolDir) {
+                Remove-Item -Path Env:\ChocolateyPesterToolDir
+            }
             Remove-Association -Extension $Extension -FileType $fileType
         }
 
