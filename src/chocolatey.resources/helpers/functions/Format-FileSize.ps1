@@ -44,6 +44,7 @@ Format-FileSize -Size $fileSizeBytes
 .LINK
 Get-WebFile
 #>
+    [Obsolete("This function is not intended for use by packages and will be removed in Chocolatey CLI v3.0.")]
     param (
         [Parameter(Mandatory = $true, Position = 0)][double] $size,
         [parameter(ValueFromRemainingArguments = $true)][Object[]] $ignoredArguments

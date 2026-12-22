@@ -114,6 +114,12 @@ namespace chocolatey
                 public const string ChocolateyPackageParameters = "chocolateyPackageParameters";
 
                 /// <summary>
+                /// The package parameters that were passed in by the user during install, upgrade or uninstalls, and
+                /// that must not be written to any log.
+                /// </summary>
+                public const string ChocolateyPackageParametersSensitive = "chocolateyPackageParametersSensitive";
+
+                /// <summary>
                 /// The title of the package that is being handled.
                 /// </summary>
                 /// <seealso cref="PackageTitle" />
@@ -148,6 +154,13 @@ namespace chocolatey
                 /// How long to wait for a download to complete.
                 /// </summary>
                 public const string ChocolateyResponseTimeout = "chocolateyResponseTimeout";
+
+                /// <summary>
+                /// Whether the use of 7-Zip when unpacking zip/etc archives during package installation should be disabled.
+                /// This is primarily used by Expand-Chocolatey-Archive and Install-ChocolateyZipPackage.
+                /// </summary>
+                /// <remarks>The fallback is use of <see cref="global::System.IO.Compression"/>, which will have limitations and mainly work on zip archives.</remarks>
+                public const string ChocolateyUseBuiltinCompression = nameof(ChocolateyUseBuiltinCompression);
 
                 /// <summary>
                 /// The 4-part assembly version number of Chocolatey CLI that the user is currently using.
@@ -270,6 +283,20 @@ namespace chocolatey
                 internal const string ChocolateyChecksumType64 = "chocolateyChecksumType64";
 
                 /// <summary>
+                /// A url that replaces the (32 bit) url that a package gives to download from, when it is set.
+                /// </summary>
+                [EditorBrowsable(EditorBrowsableState.Never)]
+                [Browsable(false)]
+                internal const string ChocolateyUrlOverride = nameof(ChocolateyUrlOverride);
+
+                /// <summary>
+                /// A url that replaces the 64 bit url that a package gives to download from, when it is set.
+                /// </summary>
+                [EditorBrowsable(EditorBrowsableState.Never)]
+                [Browsable(false)]
+                internal const string ChocolateyUrl64bitOverride = nameof(ChocolateyUrl64bitOverride);
+
+                /// <summary>
                 /// The exit code that the installation, upgrade or uninstall ended up reporting.
                 /// </summary>
                 [EditorBrowsable(EditorBrowsableState.Never)]
@@ -292,6 +319,14 @@ namespace chocolatey
                 [EditorBrowsable(EditorBrowsableState.Never)]
                 [Browsable(false)]
                 internal const string ChocolateyInstallArguments = "chocolateyInstallArguments";
+
+                /// <summary>
+                /// Not used by Chocolatey CLI, but here as a reference point as it is set by Chocolatey Licensed Extension
+                /// when using the --install-directory option.
+                /// </summary>
+                [EditorBrowsable(EditorBrowsableState.Never)]
+                [Browsable(false)]
+                internal const string ChocolateyInstallDirectoryPackage = nameof(ChocolateyInstallDirectoryPackage);
 
                 /// <summary>
                 /// The identified type of the installer the package uses during installation.
@@ -557,6 +592,18 @@ namespace chocolatey
                 internal const string ProcessorArchitecture = "PROCESSOR_ARCHITECTURE";
 
                 /// <summary>
+                /// The architecture of the operating system, when it differs from the architecture of the process
+                /// that is running.
+                /// </summary>
+                /// <remarks>
+                /// Only set for a 32-bit process on a 64-bit operating system. Expected value if set is: `AMD64`.
+                /// See: https://learn.microsoft.com/en-us/archive/blogs/david.wang/howto-detect-process-bitness
+                /// </remarks>
+                [EditorBrowsable(EditorBrowsableState.Never)]
+                [Browsable(false)]
+                internal const string ProcessorArchitectureW6432 = "PROCESSOR_ARCHITEW6432";
+
+                /// <summary>
                 /// The paths where PowerShell modules are expected to be located.
                 /// </summary>
                 [EditorBrowsable(EditorBrowsableState.Never)]
@@ -577,18 +624,6 @@ namespace chocolatey
                 [EditorBrowsable(EditorBrowsableState.Never)]
                 [Browsable(false)]
                 internal const string Username = "USERNAME";
-
-                /// <summary>
-                /// The root of the chocolatey bin (legacy name for <see cref="ChocolateyToolsLocation"/>).
-                /// </summary>
-                /// <remarks>
-                /// This environment variable is only used by the alternative sources to determine
-                /// the executable location.
-                /// </remarks>
-                /// <seealso cref="ChocolateyToolsLocation" />
-                [EditorBrowsable(EditorBrowsableState.Never)]
-                [Browsable(false)]
-                internal static string ChocolateyBinRoot = nameof(ChocolateyBinRoot);
 
                 /// <summary>
                 /// One of the possible system environment variables available to set a system proxy.

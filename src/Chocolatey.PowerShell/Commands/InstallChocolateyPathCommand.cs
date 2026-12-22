@@ -35,7 +35,14 @@ namespace Chocolatey.PowerShell.Commands
 
         protected override void End()
         {
-            Paths.InstallPathEntry(this, Path, PathType);
+            try
+            {
+                Paths.InstallPathEntry(this, Path, PathType);
+            }
+            catch (UnauthorizedAccessException error)
+            {
+                ThrowNotElevatedError(error);
+            }
         }
     }
 }

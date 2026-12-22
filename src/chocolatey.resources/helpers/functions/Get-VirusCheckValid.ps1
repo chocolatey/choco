@@ -43,6 +43,7 @@ The full file path to the file to verify against anti-virus scanners.
 .PARAMETER IgnoredArguments
 Allows splatting with arguments that do not apply. Do not use directly.
 #>
+    [Obsolete("This function is not intended for use by packages and will be removed in Chocolatey CLI v3.0.")]
     param(
         [parameter(Mandatory = $false, Position = 0)][string] $url,
         [parameter(Mandatory = $false, Position = 1)][string] $file = '',

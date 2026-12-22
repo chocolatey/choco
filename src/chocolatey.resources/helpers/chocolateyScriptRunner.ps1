@@ -83,7 +83,8 @@ if ($env:ChocolateyExitCode -ne $null -and $env:ChocolateyExitCode -ne '') {
 }
 
 if ($exitCode -ne $null -and $exitCode -ne '' -and $exitCode -ne 0) {
-    Set-PowerShellExitCode $exitCode
+    $env:ChocolateyExitCode = $exitCode
+    $host.SetShouldExit($exitCode)
 }
 
 if ($postRunHookScripts) {

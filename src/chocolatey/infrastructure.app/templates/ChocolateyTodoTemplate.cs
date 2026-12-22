@@ -29,7 +29,7 @@ namespace chocolatey.infrastructure.app.templates
   When bigger, look to use from a share or download binaries from an
   internal location. Embedded binaries makes for the most reliable use
   of Chocolatey. Use `$fileLocation` (`$file`/`$file64`) and
-  `Install-ChocolateyInstallPackage`/`Get-ChocolateyUnzip` in
+  `Start-ChocolateyInstaller`/`Get-ChocolateyUnzip` in
   tools\chocolateyInstall.ps1.
 
   You can also choose to download from internal urls, see the next
@@ -46,7 +46,7 @@ namespace chocolatey.infrastructure.app.templates
     have the option to embed the binaries directly into the package to
     provide the most reliable install experience. Put the binaries
     directly into the tools folder, use `$fileLocation` (`$file`/
-    `$file64`) and `Install-ChocolateyInstallPackage`/
+    `$file64`) and `Start-ChocolateyInstaller`/
     `Get-ChocolateyUnzip` in tools\chocolateyInstall.ps1. Additionally,
     fill out the LICENSE and VERIFICATION file (see 3 below and those
     files for specifics).
@@ -84,7 +84,7 @@ namespace chocolatey.infrastructure.app.templates
 - Installer Package - contains an installer (everything in template is
   geared towards this type of package)
 - Zip Package - downloads or embeds and unpacks archives, may unpack
-  and run an installer using `Install-ChocolateyInstallPackage` as a
+  and run an installer using `Start-ChocolateyInstaller` as a
   secondary step.
 - Portable Package - Contains runtime binaries (or unpacks them as a
   zip package) - cannot require administrative permissions to install
@@ -121,7 +121,7 @@ namespace chocolatey.infrastructure.app.templates
 4. ChocolateyInstall.ps1:
 
 - For embedded binaries - use `$fileLocation` (`$file`/`$file64`) and
-  `Install-ChocolateyInstallPackage`/ `Get-ChocolateyUnzip`.
+  `Start-ChocolateyInstaller`/ `Get-ChocolateyUnzip`.
 - Downloading binaries at runtime - use `$url`/`$url64` and
   `Install-ChocolateyPackage` / `Install-ChocolateyZipPackage`.
 - Other needs (creating files, setting registry keys), use regular

@@ -29,6 +29,20 @@ namespace Chocolatey.PowerShell.Helpers
         private const string MachineEnvironmentRegistryKeyName = @"SYSTEM\CurrentControlSet\Control\Session Manager\Environment\";
         private const string UserEnvironmentRegistryKeyName = "Environment";
 
+        // Settable for testing purposes only.
+        internal static RegistryKey UserEnvironmentRoot { get; set; } = Registry.CurrentUser;
+        internal static RegistryKey MachineEnvironmentRoot { get; set; } = Registry.LocalMachine;
+
+        /// <summary>
+        /// Get an environment variable from the current process scope by name.
+        /// </summary>
+        /// <param name="name">The name of the variable to retrieve.</param>
+        /// <returns>The value of the environment variable.</returns>
+        public static string GetVariable(string name)
+        {
+            return Environment.GetEnvironmentVariable(name);
+        }
+
         /// <summary>
         /// Gets the value of the environment variable with the target <paramref name="name"/>, expanding environment names that may be present in the value.
         /// </summary>
@@ -53,7 +67,7 @@ namespace Chocolatey.PowerShell.Helpers
         {
             if (scope == EnvironmentVariableTarget.Process)
             {
-                return Environment.GetEnvironmentVariable(name, scope);
+                return GetVariable(name);
             }
 
             var value = string.Empty;
@@ -93,14 +107,48 @@ namespace Chocolatey.PowerShell.Helpers
             switch (scope)
             {
                 case EnvironmentVariableTarget.User:
-                    return Registry.CurrentUser.OpenSubKey(UserEnvironmentRegistryKeyName, writable);
+                    return UserEnvironmentRoot.OpenSubKey(UserEnvironmentRegistryKeyName, writable);
                 case EnvironmentVariableTarget.Machine:
-                    return Registry.LocalMachine.OpenSubKey(MachineEnvironmentRegistryKeyName, writable);
+                    return MachineEnvironmentRoot.OpenSubKey(MachineEnvironmentRegistryKeyName, writable);
                 default:
                     throw new NotSupportedException($"The environment variable scope value '{scope}' is not supported.");
             }
         }
 
+        /// <summary>
+        /// Determines whether the registry key that stores environment variables for the target
+        /// <paramref name="scope"/> exists.
+        /// </summary>
+        /// <param name="scope">The scope to check the existence of.</param>
+        /// <returns>True if the registry key for the <paramref name="scope"/> exists.</returns>
+        /// <exception cref="NotSupportedException">Thrown if <paramref name="scope"/> is not <see cref="EnvironmentVariableTarget.User"/> or <see cref="EnvironmentVariableTarget.Machine"/>.</exception>
+        public static bool EnvironmentKeyExists(EnvironmentVariableTarget scope)
+        {
+            using (var registryKey = GetEnvironmentKey(scope))
+            {
+                return !(registryKey is null);
+            }
+        }
+
+        /// <summary>
+        /// Gets the scope an environment variable should be modified in.
+        /// A <see cref="EnvironmentVariableTarget.User"/> uses <see cref="EnvironmentVariableTarget.Machine"/> when
+        /// the process is elevated and the User environment registry key does not exist.
+        /// </summary>
+        /// <param name="scope">The scope that was requested.</param>
+        /// <param name="isElevated">Whether the current process is elevated.</param>
+        /// <returns>The scope to write the environment variable to.</returns>
+        public static EnvironmentVariableTarget ResolveVariableScope(EnvironmentVariableTarget scope, bool isElevated)
+        {
+            if (scope == EnvironmentVariableTarget.User
+                && isElevated
+                && !EnvironmentKeyExists(scope))
+            {
+                return EnvironmentVariableTarget.Machine;
+            }
+
+            return scope;
+        }
 
         /// <summary>
         /// Gets the list of environment variables in the specified <paramref name="scope"/>.
@@ -126,6 +174,16 @@ namespace Chocolatey.PowerShell.Helpers
                 // HKCU:\Environment may not exist in all Windows OSes
                 return Array.Empty<string>();
             }
+        }
+
+        /// <summary>
+        /// Sets the value of an environment variable for the current process only.
+        /// </summary>
+        /// <param name="name">The name of the environment variable to set.</param>
+        /// <param name="value">The value to set the environment variable to.</param>
+        public static void SetVariable(string name, string value)
+        {
+            Environment.SetEnvironmentVariable(name, value);
         }
 
         /// <summary>

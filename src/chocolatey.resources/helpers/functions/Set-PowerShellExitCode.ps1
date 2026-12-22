@@ -41,6 +41,7 @@ Allows splatting with arguments that do not apply. Do not use directly.
 .EXAMPLE
 Set-PowerShellExitCode 3010
 #>
+    [Obsolete("This command is no longer supported and will be removed in Chocolatey CLI v3.0.")]
     param (
         [parameter(Mandatory = $false, Position = 0)][int] $exitCode,
         [parameter(ValueFromRemainingArguments = $true)][Object[]] $ignoredArguments
