@@ -39,9 +39,29 @@ $PSModuleAutoLoadingPreference = "All"
 
 Write-Debug "Host version is $($host.Version), PowerShell Version is '$($PSVersionTable.PSVersion)' and CLR Version is '$($PSVersionTable.CLRVersion)'."
 
-# Import functions from files
+# Only the helper scripts that ship with this version are loaded.
+# This list must match the helpers\functions files embedded in chocolatey.resources.
+# A unit test checks for parity.
+$helperFunctionFiles = @(
+    'Format-FileSize.ps1'
+    'Get-UACEnabled.ps1'
+    'Get-UninstallRegistryKey.ps1'
+    'Get-VirusCheckValid.ps1'
+    'Install-ChocolateyExplorerMenuItem.ps1'
+    'Install-ChocolateyFileAssociation.ps1'
+    'Install-ChocolateyPinnedTaskBarItem.ps1'
+    'Install-ChocolateyPowershellCommand.ps1'
+    'Install-ChocolateyShortcut.ps1'
+    'Install-ChocolateyVsixPackage.ps1'
+    'Install-ChocolateyZipPackage.ps1'
+    'Install-Vsix.ps1'
+    'Set-PowerShellExitCode.ps1'
+    'UnInstall-ChocolateyZipPackage.ps1'
+    'Write-FunctionCallLogMessage.ps1'
+)
+
 Get-Item -Path "$helpersPath\functions\*.ps1" |
-    Where-Object { -not $_.Name.Contains(".Tests.") } |
+    Where-Object { $helperFunctionFiles -contains $_.Name } |
     ForEach-Object {
         . $_.FullName
     }
