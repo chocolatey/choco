@@ -51,6 +51,12 @@ finally { Remove-Item -LiteralPath $source, "$source.copy" -ErrorAction Silently
                 Command = 'Get-WebHeaders'
             }
             @{
+                Name    = 'Install-Vsix'
+                Message = "Use Install-ChocolateyVsixPackage instead. $unsupported"
+                # The warning is written before the command runs, so the installer does not need to exist.
+                Command = 'Install-Vsix -Installer (Join-Path $env:TEMP ''obsolete-test\VSIXInstaller.exe'') -InstallFile (Join-Path $env:TEMP ''obsolete-test.vsix'') -ErrorAction SilentlyContinue'
+            }
+            @{
                 Name    = 'Set-EnvironmentVariable'
                 Message = "Use Install-/Uninstall-ChocolateyEnvironmentVariable instead. $unsupported"
                 Command = 'Set-EnvironmentVariable -Name ''ChocolateyObsoleteTest'' -Value ''value'' -Scope Process -WhatIf'

@@ -65,6 +65,7 @@ namespace Chocolatey.PowerShell.Tests.Commands
                     "Get-OSArchitectureWidth",
                     "Get-WebFile",
                     "Get-WebHeaders",
+                    "Install-Vsix",
                     "Set-EnvironmentVariable",
                     "Test-ProcessAdminRights");
             }
@@ -75,6 +76,7 @@ namespace Chocolatey.PowerShell.Tests.Commands
             [InlineData("Get-OSArchitectureWidth", Unsupported)]
             [InlineData("Get-WebFile", "Use Get-ChocolateyWebFile instead. " + Unsupported)]
             [InlineData("Get-WebHeaders", Unsupported)]
+            [InlineData("Install-Vsix", "Use Install-ChocolateyVsixPackage instead. " + Unsupported)]
             [InlineData("Set-EnvironmentVariable", "Use Install-/Uninstall-ChocolateyEnvironmentVariable instead. " + Unsupported)]
             [InlineData("Test-ProcessAdminRights", "Use Assert-ChocolateyElevation instead. " + Unsupported)]
             public void Should_give_the_message_for_the_command(string commandName, string message)
